@@ -8,7 +8,7 @@ const browser=await chromium.launch({headless:true,executablePath,args:['--enabl
 const page=await browser.newPage({viewport:{width:1280,height:800}}),errors=[];
 page.setDefaultTimeout(45000);page.on('pageerror',error=>errors.push(error.message));page.on('console',message=>{if(message.type()==='error')errors.push(message.text());});
 const check=(name,value)=>{assert.ok(value,name);console.log('PASS',name);};
-const clickControl=async selector=>{const result=await page.evaluate(selector=>{const element=document.querySelector(selector);if(!(element instanceof HTMLElement))return {hit:false,top:'missing'};element.scrollIntoView({block:'center',inline:'nearest'});const rect=element.getBoundingClientRect(),x=rect.x+rect.width/2,y=rect.y+rect.height/2,top=document.elementFromPoint(x,y);return top===element?{hit:true,x,y}:{hit:false,top:top?.outerHTML.slice(0,140)??'outside viewport'};},selector);assert.ok(result.hit,`${selector} is not the top hit target after scrolling: ${result.top}`);await page.mouse.click(result.x,result.y);};
+const clickControl=async selector=>{assert.equal(await page.evaluate(()=>document.pointerLockElement!==null),false,`Pointer lock would intercept the F3 control: ${selector}`);const result=await page.evaluate(selector=>{const element=document.querySelector(selector);if(!(element instanceof HTMLElement))return {hit:false,top:'missing'};element.scrollIntoView({block:'center',inline:'nearest'});const rect=element.getBoundingClientRect(),x=rect.x+rect.width/2,y=rect.y+rect.height/2,top=document.elementFromPoint(x,y);return top===element?{hit:true,x,y}:{hit:false,top:top?.outerHTML.slice(0,140)??'outside viewport'};},selector);assert.ok(result.hit,`${selector} is not the top hit target after scrolling: ${result.top}`);await page.mouse.click(result.x,result.y);};
 const screenshotDir=process.env.TIDELAND_QA_SCREENSHOT_DIR;
 const scope=process.env.TIDELAND_QA_SCOPE||'full';
 assert.ok(['full','world','save'].includes(scope),`Unknown QA scope: ${scope}`);
@@ -45,15 +45,10 @@ try{
   check('F3 test controls are organized into readable developer groups',groups.map(group=>group.id).join(',')==='items,player,building,world'&&groups[0].title==='INVENTORY / PROGRESSION'&&groups[1].actions.includes('health')&&groups[2].actions.includes('build-toggle')&&groups[3].actions.includes('teleport'));
   await page.locator('[data-action="launchTestWorld"]').click();
   await page.waitForFunction(()=>window.__TIDELAND.getScreen()==='playing'&&document.querySelector('[data-dev="testing"]')?.getAttribute('aria-pressed')==='true',undefined,{timeout:360000});
-  // Capture gameplay and inventory before any later hazard/save regression can fail.
+  // Do not open and close inventory here: returning to gameplay requests pointer lock,
+  // so subsequent real mouse clicks can hit the canvas instead of the F3 panel.
   if(await page.locator('.diagnostics').isVisible())await page.keyboard.press('F3');
   await capture('06-isolated-gameplay');
-  await page.keyboard.press('Tab');
-  await page.waitForFunction(()=>window.__TIDELAND.getScreen()==='inventory',undefined,{timeout:60000});
-  check('isolated inventory retains all backpack, belt and equipment slots',await page.locator('.inventory-backpack .item-slot').count()===24&&await page.locator('.inventory-belt .item-slot').count()===6&&await page.locator('.equipment-slots .equipment-slot').count()===4);
-  await capture('07-isolated-inventory');
-  await page.keyboard.press('Tab');
-  await page.waitForFunction(()=>window.__TIDELAND.getScreen()==='playing',undefined,{timeout:60000});
   // The live telemetry intentionally stops replacing panel contents while a
   // Testing Mode control has focus. Blur the launch button before reading it.
   await page.evaluate(()=>document.activeElement instanceof HTMLElement&&document.activeElement.blur());
@@ -61,7 +56,11 @@ try{
   await page.mouse.move(1,1);
   await page.waitForFunction(()=>document.querySelector('[data-telemetry-body="world"]')?.textContent?.includes('WORLD ASSET LOD'),undefined,{timeout:15000});
   const assetLod=await page.locator('[data-telemetry-body="world"]').innerText();check('F3 world telemetry identifies active tree, rock, shoreline LOD and nearest asset ID',/TREES LOD[012]/.test(assetLod)&&/ROCKS LOD[012]/.test(assetLod)&&/SHORE LOD[012]/.test(assetLod)&&/NEARBY ASSET [\w_-]+ \([\d]+m\)/.test(assetLod));
-  await clickControl('[data-dev="collisions"]');await page.waitForFunction(()=>window.__TIDELAND.debugForTest().collisions);check('F3 renders the live Rapier collider wireframe',await page.evaluate(()=>window.__TIDELAND.debugForTest().collisions));await clickControl('[data-dev="collisions"]');
+  await clickControl('[data-dev="collisions"]');
+  try{await page.waitForFunction(()=>window.__TIDELAND.debugForTest().collisions,undefined,{timeout:90000});}catch(error){
+    console.error('COLLIDER DIAGNOSTICS',JSON.stringify(await page.evaluate(()=>({screen:window.__TIDELAND.getScreen(),locked:!!document.pointerLockElement,testing:window.__TIDELAND.sim().testingMode,debug:window.__TIDELAND.debugForTest(),stats:window.__TIDELAND.stats()}))));
+    await capture('collider-failure');throw error;
+  }check('F3 renders the live Rapier collider wireframe',await page.evaluate(()=>window.__TIDELAND.debugForTest().collisions));await clickControl('[data-dev="collisions"]');
   await clickControl('[data-dev="worldBounds"]');await page.waitForFunction(()=>window.__TIDELAND.debugForTest().worldBounds);const proxyDebug=await page.evaluate(()=>window.__TIDELAND.debugForTest());check('F3 renders tree, rock, landmark, station and building proxy bounds',proxyDebug.worldBounds&&proxyDebug.worldBoundsBoxCount>proxyDebug.environmentColliderCount);await clickControl('[data-dev="worldBounds"]');
   await clickControl('[data-dev="grounding"]');await page.waitForFunction(()=>window.__TIDELAND.debugForTest().grounding);check('F3 exposes a working terrain grounding overlay',await page.evaluate(()=>window.__TIDELAND.debugForTest().grounding));await clickControl('[data-dev="grounding"]');check('terrain grounding overlay can be disabled after inspection',await page.locator('[data-dev="grounding"]').getAttribute('aria-pressed')==='false');
   await clickControl('[data-dev="lod"]');await page.waitForFunction(()=>window.__TIDELAND.debugForTest().lod);const activeLodDebug=await page.evaluate(()=>window.__TIDELAND.debugForTest());check('F3 shows nearby active LOD bounds and can disable the overlay',activeLodDebug.lod&&activeLodDebug.lodAssetCount>0);await clickControl('[data-dev="lod"]');check('active LOD overlay returns to off state',await page.locator('[data-dev="lod"]').getAttribute('aria-pressed')==='false');
@@ -83,11 +82,19 @@ try{
   await clickControl('[data-test-action="unlock"]');check('all current research unlocks in test state',await page.evaluate(()=>window.__TIDELAND.sim().state.progression.tech.unlocked.length===10));
   const stationsBefore=await page.evaluate(()=>window.__TIDELAND.sim().state.progression.stations.length);await page.locator('[data-test-station]').selectOption('storage');await clickControl('[data-test-action="station"]');
   check('real storage station spawns through gameplay station renderer',await page.evaluate(n=>window.__TIDELAND.sim().state.progression.stations.length===n+1,stationsBefore));
-  await page.locator('[data-test-weather]').selectOption('storm');await clickControl('[data-test-action="weather"]');check('storm preset changes real weather state',await page.evaluate(()=>window.__TIDELAND.sim().state.progression.weather.kind==='storm'));const wetStart=await page.evaluate(()=>({elapsed:window.__TIDELAND.sim().state.elapsed,weather:{...window.__TIDELAND.sim().state.progression.weather}}));try{await page.waitForFunction(()=>{const pill=document.querySelector('.status-pill.wet');return pill&&!pill.hidden&&Number(pill.querySelector('.status-value')?.textContent?.replace('%',''))>20;},undefined,{timeout:120000,polling:250});}catch(error){console.error('WETNESS DIAGNOSTICS',JSON.stringify({start:wetStart,end:await page.evaluate(()=>({screen:window.__TIDELAND.getScreen(),elapsed:window.__TIDELAND.sim().state.elapsed,weather:{...window.__TIDELAND.sim().state.progression.weather},hud:document.querySelector('.status-pill.wet')?.outerHTML,stats:window.__TIDELAND.stats()}))}));await capture('08-wetness-failure');throw error;}check('rain exposure intensity appears in the live survival HUD',true);await capture('08-storm');
+  await page.locator('[data-test-weather]').selectOption('storm');await clickControl('[data-test-action="weather"]');check('storm preset changes real weather state',await page.evaluate(()=>window.__TIDELAND.sim().state.progression.weather.kind==='storm'));check('storm exposure test is in active gameplay',await page.evaluate(()=>window.__TIDELAND.getScreen()==='playing'));const wetStart=await page.evaluate(()=>({elapsed:window.__TIDELAND.sim().state.elapsed,weather:{...window.__TIDELAND.sim().state.progression.weather}}));try{await page.waitForFunction(()=>{const pill=document.querySelector('.status-pill.wet');return pill&&!pill.hidden&&Number(pill.querySelector('.status-value')?.textContent?.replace('%',''))>20;},undefined,{timeout:120000,polling:250});}catch(error){console.error('WETNESS DIAGNOSTICS',JSON.stringify({start:wetStart,end:await page.evaluate(()=>({screen:window.__TIDELAND.getScreen(),elapsed:window.__TIDELAND.sim().state.elapsed,weather:{...window.__TIDELAND.sim().state.progression.weather},hud:document.querySelector('.status-pill.wet')?.outerHTML,stats:window.__TIDELAND.stats()}))}));await capture('08-wetness-failure');throw error;}check('rain exposure intensity appears in the live survival HUD',true);await capture('08-storm');
   const toxicPoi=await page.evaluate(()=>window.__TIDELAND.landmarks().find(poi=>poi.kind===1)?.id??null);check('existing contaminated POI is available for hazard QA',Boolean(toxicPoi));if(toxicPoi){await page.locator('[data-test-poi]').selectOption(toxicPoi);await clickControl('[data-test-action="teleport"]');await page.waitForFunction(()=>{const pill=document.querySelector('.status-pill.toxic');return pill&&!pill.hidden;},undefined,{timeout:60000});check('toxic relay exposure appears in the live survival HUD',true);}
   const saveResult=await page.evaluate(()=>window.__TIDELAND.save()),savesAfter=await page.evaluate(()=>JSON.stringify(Object.fromEntries(Object.entries(localStorage).sort())));
   check('save attempt is rejected and existing browser saves stay byte-for-byte unchanged',saveResult===false&&savesAfter===savesBefore);
   await clickControl('[data-dev="testing"]');check('disabling mode keeps session save lock',await page.locator('[data-testing-status]').innerText()==='SAVES LOCKED'&&await page.evaluate(()=>window.__TIDELAND.save())===false);
+  // Inventory is captured independently in Save QA as well. Perform this transition
+  // only after the final mouse-based F3 assertion.
+  await page.evaluate(()=>document.activeElement instanceof HTMLElement&&document.activeElement.blur());
+  if(await page.locator('.diagnostics').isVisible())await page.keyboard.press('F3');
+  await page.keyboard.press('Tab');
+  await page.waitForFunction(()=>window.__TIDELAND.getScreen()==='inventory',undefined,{timeout:60000});
+  check('isolated inventory retains all backpack, belt and equipment slots',await page.locator('.inventory-backpack .item-slot').count()===24&&await page.locator('.inventory-belt .item-slot').count()===6&&await page.locator('.equipment-slots .equipment-slot').count()===4);
+  await capture('07-isolated-inventory');
   }
   if(scope!=='world'){
   // Exercise an actual normal save slot, not only the isolated test world
