@@ -1,0 +1,45 @@
+import {describe,expect,it} from 'vitest';
+import * as THREE from 'three';
+import {coastalLighting,snapShadowTarget} from '../src/world/coastalLighting';
+import {mineralTerrainNormalTexture} from '../src/world/materials';
+
+describe('Renaissance coastal lighting',()=>{
+  it('reduces direct light in storm conditions while retaining ambient visibility',()=>{
+    const clear=coastalLighting(1,.8,0,0),storm=coastalLighting(1,.8,1,1);
+    expect(storm.sunIntensity).toBeLessThan(clear.sunIntensity*.5);
+    expect(storm.fillIntensity).toBeGreaterThan(1);
+    expect(storm.fogDensity).toBeGreaterThan(clear.fogDensity);
+    expect(clear.sunIntensity).toBeGreaterThan(clear.fillIntensity);
+  });
+  it('warms low-angle sunlight, keeps night and invalid weather bounded',()=>{
+    const noon=coastalLighting(1,.8,0,0),dusk=coastalLighting(1,.14,0,0),night=coastalLighting(0,-.8,0,0);
+    expect(dusk.sunColor[2]).toBeLessThan(noon.sunColor[2]);
+    expect(night.sunIntensity).toBeLessThan(noon.sunIntensity);
+    expect(coastalLighting(1,.8,NaN,-1)).toEqual(noon);
+  });
+  it('snaps shadow targets to texels in light space without moving along the light direction',()=>{
+    const direction=new THREE.Vector3(.5,.8,.42).normalize(),right=new THREE.Vector3(),up=new THREE.Vector3(),target=new THREE.Vector3(12.37,7.26,-33.12),original=target.clone();
+    snapShadowTarget(target,direction,144,144,2048,2048,right,up);
+    const step=144/2048;
+    expect(target.dot(right)/step).toBeCloseTo(Math.round(target.dot(right)/step),8);
+    expect(target.dot(up)/step).toBeCloseTo(Math.round(target.dot(up)/step),8);
+    expect(target.dot(direction)).toBeCloseTo(original.dot(direction),8);
+    expect(target.distanceTo(original)).toBeLessThan(step);
+    const snapped=target.clone();
+    snapShadowTarget(target,direction,144,144,2048,2048,right,up);
+    expect(target.distanceTo(snapped)).toBeLessThan(1e-8);
+  });
+  it('replaces the shared normal map with deterministic linear-space mipmapped data',()=>{
+    const map=mineralTerrainNormalTexture(8241,32),other=mineralTerrainNormalTexture(8241,32);
+    expect(map.image.data).toEqual(other.image.data);
+    expect(map.colorSpace).toBe(THREE.NoColorSpace);
+    expect(map.repeat.toArray()).toEqual([224,224]);
+    expect(map.wrapS).toBe(THREE.RepeatWrapping);
+    expect(map.generateMipmaps).toBe(true);
+    const data=map.image.data as Uint8Array;
+    for(let i=0;i<data.length;i+=4){
+      expect(Math.hypot(data[i]!/127.5-1,data[i+1]!/127.5-1,data[i+2]!/127.5-1)).toBeCloseTo(1,2);
+    }
+    map.dispose();other.dispose();
+  });
+});
