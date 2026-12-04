@@ -23,6 +23,11 @@ Decision (2026-12-04): continue the existing browser game on TypeScript, Three.j
 - [x] Checkpoint 04: restructure live-world main menu and direct save management; responsive card grid and small-window layout.
 - [x] Extract localized loading presentation into its own module; align phases with actual initialization stages and add four regression tests.
 - [x] Configure real loading/menu/save/gameplay captures and CI artifact upload; latest browser QA and screenshot review pending.
+- [x] Checkpoint 04 CI: 602/602 tests across 60 files and production build passed (run 47421535724); browser execution still in progress at checkpoint 05 start.
+- [x] Checkpoint 05: implement HUD/inventory/crafting visual changes, equipment durability display and independent hotbar readout with three unit regressions.
+- [x] Extend browser QA with real inventory screenshot and slot-count assertions; runtime verification pending.
+- [x] Audit current procedural PBR material families; see PBR-MATERIAL-AUDIT.md. No texture replacement yet.
+- [ ] Integrate checkpoint 05 from dev/renaissance-hud once previous and new CI have finished.
 - [ ] Record baseline FPS, p95 frame time, draw calls, triangles and startup time for matched seed/quality/hardware.
 - [ ] Confirm old save layouts and five slots remain intact before releasing.
 
