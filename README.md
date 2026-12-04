@@ -1,22 +1,26 @@
 <div align="center">
 
-# 🌊 TIDELAND
+# T I D E L A N D
 
-### Procedural first-person island survival — built for the browser
+**A world to survive. A shore to call home.**
 
-**Explore. Gather. Build. Survive.**
+First-person procedural island survival · Built for the browser
 
-[![Version](https://img.shields.io/badge/version-v0.14.1%20%7C%20EA--14.1-2ea44f?style=for-the-badge)](./CHANGELOG.md)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![Three.js](https://img.shields.io/badge/Three.js-WebGL-black?style=for-the-badge&logo=threedotjs&logoColor=white)](https://threejs.org/)
-[![Vite](https://img.shields.io/badge/Vite-7-646CFF?style=for-the-badge&logo=vite&logoColor=white)](https://vite.dev/)
-[![Tideland CI](https://github.com/rsvora-bit/RUST---clon/actions/workflows/tideland-ci.yml/badge.svg)](https://github.com/rsvora-bit/RUST---clon/actions/workflows/tideland-ci.yml)
+[**PLAY THE GAME**](https://rsvora-bit.github.io/RUST---clon/) · [Release archive](https://rsvora-bit.github.io/RUST---clon/versions/) · [Development roadmap](./docs/ROADMAP-WEB.md)
 
-**Current release:** `v0.14.1 / EA-14.1` · **8 October 2026**
+[![Stable](https://img.shields.io/badge/stable-v0.14.1-417d64?style=flat-square)](./CHANGELOG.md)
+[![Development](https://img.shields.io/badge/development-Renaissance-d18b61?style=flat-square)](https://github.com/rsvora-bit/RUST---clon/pull/18)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![Three.js](https://img.shields.io/badge/Three.js-WebGL-black?style=flat-square)](https://threejs.org/)
+[![CI](https://github.com/rsvora-bit/RUST---clon/actions/workflows/tideland-ci.yml/badge.svg?branch=dev%2Fv0.15.0-foundation)](https://github.com/rsvora-bit/RUST---clon/actions/workflows/tideland-ci.yml)
 
-> Active development repository. All new Tideland development continues here.
+**Public release:** v0.14.1 / EA-14.1 · 8 October 2026  
+**Development target:** v0.15.0 Foundation · not published
 
 </div>
+
+> **Project Renaissance** — a staged overhaul of game architecture, presentation, interface, graphics and survival systems. The unreleased v0.14.2 world-art work is integrated in the development branch. Single-player and existing saves remain core requirements. See the [roadmap](./docs/ROADMAP-WEB.md), [design direction](./docs/DESIGN-RENAISSANCE.md) and [branch audit](./docs/BRANCH-AUDIT.md). Production is unchanged.
+
 
 ---
 
