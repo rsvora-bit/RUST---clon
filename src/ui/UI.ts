@@ -6,7 +6,7 @@ import { DEFAULT_SETTINGS } from '../config/balance';
 import {CHANGELOG,GAME_BUILD,GAME_RELEASE_DATE,GAME_VERSION} from '../config/version';
 import { ITEMS } from '../items/definitions';
 import {itemDescription,itemName} from '../items/localization';
-import {FIREARMS,isFirearm,loadedRounds} from '../combat/firearms';
+import {hotbarPresentation,conditionPercent} from './inventoryPresentation';
 import { RECIPES } from '../crafting/recipes';
 import {ensureTech,TECH_NODES} from '../crafting/techTree';
 import { PIECES } from '../building/rules';
@@ -82,7 +82,7 @@ export class UI {
         <footer class="menu-footer"><span>v${GAME_VERSION}<i>•</i>${GAME_BUILD}<i>•</i><span data-i18n="localBrowserSave">LOCAL BROWSER SAVE</span></span><div class="local-save-status"><i></i><span class="save-footer-status">NO LOCAL WORLDS</span></div><div class="menu-footer-actions"><button class="text-button" data-action="manageSaves"><span data-i18n="manageSaves">MANAGE SAVES</span></button><button class="text-button" data-action="help"><span data-i18n="controls">CONTROLS</span></button></div></footer>
       </section>
 
-      <section class="screen game-screen" data-view="playing" aria-label="Gameplay interface">
+      <section class="screen game-screen hud-renaissance" data-view="playing" aria-label="Gameplay interface">
         <div class="compass-wrap"><div class="compass-value">N</div><div class="compass-line"></div><div class="compass-needle"></div><div class="biome-label">WESTERN SHORE</div></div><div class="fps-counter" hidden>60 FPS</div>
         <div class="crosshair"><i></i></div><div class="interaction-prompt"></div><div class="resource-feedback" aria-live="polite"></div><div class="damage-vignette" aria-hidden="true"></div>
         <div class="onboarding"><span class="hint-rule"></span><span class="tutorial-copy"></span><button class="help-shortcut" data-action="help" title="View controls">?</button></div>
@@ -91,7 +91,7 @@ export class UI {
         <div class="vitals" aria-label="Survival status"><div class="vital health"><span class="vital-symbol" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20.4 5.7a5 5 0 0 0-7.1 0L12 7l-1.3-1.3a5 5 0 0 0-7.1 7.1L12 21l8.4-8.2a5 5 0 0 0 0-7.1Z"/><path d="M5.3 12h3l1.4-2.4 2.1 5 1.7-3h5.2"/></svg></span><div><i></i><span>HEALTH</span><b>100</b></div></div><div class="vital thirst"><span class="vital-symbol water-symbol" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2.8s-6.6 7.3-6.6 12a6.6 6.6 0 0 0 13.2 0c0-4.7-6.6-12-6.6-12Z"/><path d="M8.7 15.2a3.4 3.4 0 0 0 3.3 3.1"/></svg></span><div><i></i><span>WATER</span><b>100</b></div></div><div class="vital hunger"><span class="vital-symbol food-symbol" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 13h16l-1.5 6h-13L4 13Z"/><path d="M3 13a9 9 0 0 1 18 0M8 9V5m4 4V3m4 6V5"/></svg></span><div><i></i><span>FOOD</span><b>100</b></div></div><div class="vital stamina"><span class="vital-symbol stamina-symbol" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m13.5 2.5-9 11h6l-.8 8 9.8-12h-6.2l.2-7Z"/></svg></span><div><i></i><span>STAMINA</span><b class="stamina-value">100</b></div></div><div class="survival-status" aria-live="polite"><span class="status-pill wet" data-status="wet" hidden><b class="status-name">WET</b><small class="status-value"></small></span><span class="status-pill cold" data-status="cold" hidden><b class="status-name">COLD</b><small class="status-value"></small></span><span class="status-pill toxic" data-status="toxic" hidden><b class="status-name">TOXIC</b><small class="status-value"></small></span></div></div>
       </section>
 
-      <section class="screen inventory-screen" data-view="inventory" aria-label="Inventory and crafting">
+      <section class="screen inventory-screen inventory-renaissance" data-view="inventory" aria-label="Inventory and crafting">
         <header class="overlay-header"><div class="small-brand">${mark}<span>TIDELAND</span><i>/</i><span class="muted" data-i18n="fieldInventory">FIELD INVENTORY</span></div><button class="close-button" data-action="resume"><kbd>TAB</kbd> <span data-i18n="returnWorld">BACK TO WORLD</span><span>×</span></button></header>
         <div class="inventory-layout"><aside class="survivor-panel"><div class="eyebrow" data-i18n="washedAshore">WASHED ASHORE</div><h2 data-i18n="survivor">THE SURVIVOR</h2><div class="survivor-figure">${this.character()}</div><div class="equipment-readout"></div><div class="survivor-tag"><span data-i18n="unclaimedTerritory">UNCLAIMED TERRITORY</span><b data-i18n="survivorTagline">Make a place for yourself.</b></div><div class="survivor-vitals"></div></aside>
         <main class="inventory-main"><div class="section-heading"><h2 data-i18n="inventoryTitle">INVENTORY</h2><span class="slot-usage">0 / 30 SLOTS</span></div><div class="inventory-backpack inventory-grid"></div><div class="quickbelt-heading"><h3 data-i18n="quickBelt">QUICK BELT</h3><span data-i18n="quickBeltHint">PRESS 1–6 TO EQUIP</span></div><div class="inventory-belt inventory-grid"></div><div class="inventory-instructions"><span data-i18n="dragToMove">DRAG TO MOVE</span><span data-i18n="shiftDragToSplit">SHIFT + DRAG TO SPLIT</span><span data-i18n="rightClickHalf">RIGHT CLICK FOR HALF STACK</span></div><div class="item-detail"></div></main>
@@ -206,7 +206,7 @@ export class UI {
     this.root.querySelectorAll<HTMLElement>('[data-effect-quality]').forEach(button=>button.classList.toggle('active',button.dataset.value===settings[button.dataset.effectQuality as 'waterQuality'|'weatherEffectsQuality']));
     for(const [action,code] of Object.entries(settings.keybinds)) {const button=this.root.querySelector<HTMLButtonElement>(`[data-keybind="${action}"]`);if(button&&!button.classList.contains('rebinding'))button.textContent=keyLabel(code);}
     this.root.classList.toggle('hide-compass',!settings.showCompass);this.root.classList.toggle('hide-tutorials',!settings.showTutorialHints);this.root.style.setProperty('--crosshair-opacity',String(settings.crosshairOpacity));this.root.style.setProperty('--crosshair-scale',String(settings.crosshairScale));this.root.style.setProperty('--hud-scale',String(settings.hudScale));this.root.style.setProperty('--hud-opacity',String(settings.hudOpacity));this.root.style.setProperty('--telemetry-scale',String(settings.telemetryScale));this.root.style.setProperty('--telemetry-opacity',String(settings.telemetryOpacity));const fps=this.root.querySelector<HTMLElement>('.fps-counter');if(fps)fps.hidden=!settings.showFps;this.applyLanguage();this.applyTestingLanguage(undefined,this.testingSaveLocked);this.updateTestingStatus();
-    if(languageChanged){this.inventoryHash='';this.hotbarHash='';if(this.screen==='inventory'&&this.state)this.renderInventory(this.state);if(this.hud)this.renderHotbar(this.hud);}
+    if(languageChanged){this.inventoryHash='';this.hotbarHash='';this.craftHudHash='';if(this.screen==='inventory'&&this.state)this.renderInventory(this.state);if(this.hud)this.renderHotbar(this.hud);}
   }
 
   setSaveSlots(slots:SaveSlotSummary[]):void{this.saveSlots=slots.map(slot=>({...slot}));this.setSaveAvailable(this.saveSlots.some(slot=>slot.exists));this.renderSaveBrowser();}
@@ -385,26 +385,25 @@ export class UI {
   setTestingOptions(pois:readonly {id:string;name:string}[]):void{const items=this.root.querySelector<HTMLSelectElement>('[data-test-item]'),landmarks=this.root.querySelector<HTMLSelectElement>('[data-test-poi]'),stations=this.root.querySelector<HTMLSelectElement>('[data-test-station]');if(items&&!items.options.length)items.innerHTML=Object.values(ITEMS).map(item=>`<option value="${esc(item.id)}">${esc(item.displayName)}</option>`).join('');if(landmarks)landmarks.innerHTML=`<option value="spawn">Player spawn</option>`+pois.map(poi=>`<option value="${esc(poi.id)}">${esc(poi.name)}</option>`).join('');if(stations)stations.innerHTML=STATION_KINDS.filter(kind=>isPlaceableStationKind(kind)||kind==='recycler').map(id=>`<option value="${id}">${esc(STATIONS[id].name)}</option>`).join('');}
 
   private renderHotbar(hud: HUDData): void {
-    const hash = JSON.stringify([hud.inventory.slice(0,6),hud.activeSlot]);
-    if (hash === this.hotbarHash) return;
-    this.hotbarHash = hash;
-    this.find('.hotbar').innerHTML = Array.from({length:6},(_,index) => this.slotHTML(hud.inventory[index] ?? null,index,index === hud.activeSlot,true)).join('');
-    const active = hud.inventory[hud.activeSlot];
-    const name=active?itemName(active.itemId,this.settings.language):this.tx('emptyHands');
-    if(active&&isFirearm(active.itemId)){const weapon=FIREARMS[active.itemId],reserve=hud.inventory.reduce((n,s)=>n+(s?.itemId===weapon.ammoItemId?s.count:0),0);this.find('.active-item-name').textContent=`${name} · ${loadedRounds(active,weapon)}/${weapon.magazineSize} · ${reserve} ${weapon.ammoItemId==='shotgunShells'?'SHELLS':'RESERVE'} · R RELOAD`;}
-    else this.find('.active-item-name').textContent=name;
+    const view=hotbarPresentation(hud.inventory,hud.activeSlot,this.settings.language);
+    if(view.slotsKey!==this.hotbarHash){
+      this.hotbarHash=view.slotsKey;
+      this.find('.hotbar').innerHTML=Array.from({length:6},(_,index)=>this.slotHTML(hud.inventory[index]??null,index,index===hud.activeSlot,true)).join('');
+    }
+    const label=this.find('.active-item-name');
+    if(label.textContent!==view.label)label.textContent=view.label;
   }
 
   private slotHTML(stack: ItemStack | null, index: number, selected: boolean, hotbar = false): string {
     const item = stack && ITEMS[stack.itemId];
     const max=stack?maxDurability(stack.itemId):0,condition=stack&&max?itemCondition(stack):0,durable=max>0;
-    return `<button class="item-slot ${selected?'selected':''} ${stack?'occupied':''} ${durable?'tool-slot':''}" data-slot="${index}" ${hotbar?'data-hotbar="true"':''} draggable="${Boolean(stack)}" title="${item?esc(`${itemName(stack!.itemId,this.settings.language)} · ${stack!.count}${durable?` · ${condition}/${max} condition`:''}`):'Empty slot'}" aria-label="${item?esc(itemName(stack!.itemId,this.settings.language)):'Empty slot'}${index < 6?` · quick slot ${index+1}`:''}">${index<6?`<span class="slot-key">${index+1}</span>`:''}${stack?`${icon(stack.itemId,'',this.settings.language)}<span class="stack-count">${stack.count > 1 ? `×${stack.count}` : ''}</span>${durable?`<i class="slot-condition" style="--condition:${condition/max*100}%" title="Condition ${condition} / ${max}"></i>`:''}`:''}</button>`;
+    return `<button class="item-slot ${selected?'selected':''} ${stack?'occupied':''} ${durable?'tool-slot':''}" data-slot="${index}" aria-pressed="${selected}" ${hotbar?'data-hotbar="true"':''} draggable="${Boolean(stack)}" title="${item?esc(`${itemName(stack!.itemId,this.settings.language)} · ${stack!.count}${durable?` · ${condition}/${max} condition`:''}`):esc(this.tx('emptySlot'))}" aria-label="${item?esc(itemName(stack!.itemId,this.settings.language)):'Empty slot'}${index < 6?` · quick slot ${index+1}`:''}">${index<6?`<span class="slot-key">${index+1}</span>`:''}${stack?`${icon(stack.itemId,'',this.settings.language)}<span class="stack-count">${stack.count > 1 ? `×${stack.count}` : ''}</span>${durable?`<i class="slot-condition" style="--condition:${conditionPercent(condition,max)}%" title="Condition ${condition} / ${max}"></i>`:''}`:''}</button>`;
   }
 
   private renderInventory(state: GameState): void {
     this.find(".survivor-figure").innerHTML=this.character(state.player.equipment);
     const equipmentSlots:[EquipmentSlot,TranslationKey][]=[['head','headSlot'],['body','bodySlot'],['legs','legsSlot'],['feet','feetSlot']];
-    this.find('.equipment-readout').innerHTML=`<div class="equipment-readout-title">${this.tx('equipment')}</div><div class="equipment-slots">${equipmentSlots.map(([slot,label])=>{const id=state.player.equipment?.[slot];return `<div class="equipment-slot ${id?'occupied':''}" aria-label="${this.tx(label)}: ${id?esc(itemName(id,this.settings.language)):this.tx('emptyEquipment')}"><small>${this.tx(label)}</small>${id?icon(id,'',this.settings.language):'<span class="equipment-empty-mark">—</span>'}<b>${id?esc(itemName(id,this.settings.language)):this.tx('emptyEquipment')}</b></div>`;}).join('')}</div>`;
+    this.find('.equipment-readout').innerHTML=`<div class="equipment-readout-title">${this.tx('equipment')}</div><div class="equipment-slots">${equipmentSlots.map(([slot,label])=>{const id=state.player.equipment?.[slot];const max=id?maxDurability(id):0,condition=id?state.player.equipmentCondition?.[slot]??max:0;return `<div class="equipment-slot ${id?'occupied':''}" aria-label="${this.tx(label)}: ${id?esc(itemName(id,this.settings.language)):this.tx('emptyEquipment')}"><small>${this.tx(label)}</small>${id?icon(id,'',this.settings.language):'<span class="equipment-empty-mark">—</span>'}<b>${id?esc(itemName(id,this.settings.language)):this.tx('emptyEquipment')}</b>${id&&max>0?`<span class="equipment-condition" title="${this.tx('condition')} ${Math.floor(condition)} / ${max}"><i style="width:${conditionPercent(condition,max)}%"></i></span>`:''}</div>`;}).join('')}</div>`;
     this.find('.inventory-backpack').innerHTML = Array.from({length:24},(_,index) => this.slotHTML(state.inventory[index+6] ?? null,index+6,this.selectedSlot === index+6)).join('');
     this.find('.inventory-belt').innerHTML = Array.from({length:6},(_,index) => this.slotHTML(state.inventory[index] ?? null,index,this.selectedSlot === index)).join('');
     this.find('.slot-usage').textContent = `${state.inventory.filter(Boolean).length} / 30 ${this.tx('slots')}`;
