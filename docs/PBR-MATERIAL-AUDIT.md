@@ -30,3 +30,13 @@ Sources: src/world/materials.ts and src/rendering/materials.ts. Existing GLB ass
 3. Grass/sand terrain blending; wood, metal and concrete for buildings and landmarks.
 4. Lighting/shadows/color grading and wet-weather integration.
 5. Review performance budgets on the user's actual Windows and macOS hardware before release.
+
+## Checkpoint 06 pilot — implemented, not yet visually validated
+
+- Original deterministic periodic mineral/soil generator in src/world/mineralMaps.ts. No external images or assets; procedural project-authored material data.
+- Revision 6 terrain replaces existing 512px rock, dirt and mud albedo maps; world-space stones replace existing 512px rock albedo and 128px roughness. Legacy surfaces retain their existing code path.
+- Generated normals are tested but are not yet bound to the terrain shader; existing terrain detail normal and stone derivative-based world-space relief remain. The rock roughness uses existing UV sampling, not a new triplanar roughness pass.
+- Existing texture count, dimensions, geometry, LODs, collider proxies, wetness uniforms and save format are unchanged. Mipmaps are enabled for the new textures. CPU startup cost, GPU residency and actual FPS need measurement.
+- Five unit regression cases cover periodicity, determinism, map encoding, texture metadata/disposal and invalid dimensions.
+- Browser screenshot review of checkpoint 04 showed simplistic materials and short-window footer clipping; the compact menu now has a short-height layout. The storm HUD test retains the >20% threshold and uses a longer wall-clock timeout for SwiftShader. This is a hypothesis, not proof of a fixed gameplay bug.
+- Before approving the pilot: validate build/browser QA, capture matching rock/soil views and compare hardware frame timings. Revert the pilot independently if visual quality or measured costs regress.
