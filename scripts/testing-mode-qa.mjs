@@ -21,7 +21,7 @@ try{
   }
   await page.waitForFunction(()=>window.__TIDELAND,undefined,{timeout:360000});await page.locator('.loading-screen').waitFor({state:'hidden',timeout:360000});
   await page.waitForFunction(()=>window.__TIDELAND.getScreen()==='menu'&&window.__TIDELAND.stats().drawCalls>0,undefined,{timeout:60000});
-  check('Renaissance menu keeps the canvas and primary actions visible',await page.locator('.menu-renaissance').isVisible()&&await page.locator('[data-action="new"]').isVisible()&&await page.locator('[data-action="manageSaves"]').isVisible());
+  check('Renaissance menu keeps the canvas and primary actions visible',await page.locator('.menu-renaissance').isVisible()&&await page.locator('[data-action="new"]').isVisible()&&await page.locator('.menu-renaissance [data-action="manageSaves"]').isVisible());
   await capture('02-menu-1280');
   await page.setViewportSize({width:1920,height:1080});await capture('03-menu-1920');
   await page.setViewportSize({width:760,height:560});
@@ -32,6 +32,9 @@ try{
   await page.locator('[data-action="new"]').click();
   check('new world browser exposes all five slots',await page.locator('.save-browser .save-slot-card').count()===5);
   await capture('05-save-browser-empty');
+  await page.locator('[data-action="saveBrowserClose"]').click();
+  await page.locator('.menu-renaissance [data-action="manageSaves"]').click();
+  check('direct save management opens all five slots without creation controls',await page.locator('.save-browser .save-slot-card').count()===5&&await page.locator('.save-browser [data-save-action="new"]').count()===0);
   await page.locator('[data-action="saveBrowserClose"]').click();
   const savesBefore=await page.evaluate(()=>JSON.stringify(Object.fromEntries(Object.entries(localStorage).sort())));
   await page.keyboard.press('F3');
