@@ -43,6 +43,10 @@ jobs:
     # Keep software WebGL tests off release deployment; hardware FPS is measured separately.
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/heads/dev/')
     needs: validate
+    strategy:
+      fail-fast: false
+      matrix:
+        scope: [world, save]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -59,6 +63,7 @@ jobs:
           TIDELAND_QA_URL: http://127.0.0.1:4173/
           TIDELAND_QA_ANGLE: swiftshader
           TIDELAND_QA_SCREENSHOTS: '0'
+          TIDELAND_QA_SCOPE: ${{ matrix.scope }}
           TIDELAND_QA_SCREENSHOT_DIR: test-results/renaissance
         run: |
           npm run preview -- --port 4173 --strictPort > /tmp/tideland-preview.log 2>&1 &
@@ -77,7 +82,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: tideland-renaissance-browser-qa
+          name: tideland-renaissance-browser-qa-${{ matrix.scope }}
           path: test-results/renaissance/*.png
           if-no-files-found: warn
           retention-days: 14
