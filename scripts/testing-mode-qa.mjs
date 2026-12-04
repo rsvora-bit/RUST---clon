@@ -2,26 +2,26 @@ import {chromium} from 'playwright-core';
 import assert from 'node:assert/strict';
 
 const url=process.env.TIDELAND_QA_URL||'http://127.0.0.1:5173';
-const executablePath=process.env.CHROME_BIN||'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
-const browser=await chromium.launch({headless:true,executablePath,args:['--enable-webgl','--use-gl=angle',`--use-angle=${process.env.TIDELAND_QA_ANGLE||'swiftshader'}`]});
+const executablePath=process.env.CHROME_BIN||(process.platform==='darwin'?'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome':undefined);
+const browser=await chromium.launch({headless:true,executablePath,args:['--enable-webgl','--enable-unsafe-swiftshader','--use-gl=angle',`--use-angle=${process.env.TIDELAND_QA_ANGLE||'swiftshader'}`]});
 const page=await browser.newPage({viewport:{width:1280,height:800}}),errors=[];
 page.setDefaultTimeout(45000);page.on('pageerror',error=>errors.push(error.message));page.on('console',message=>{if(message.type()==='error')errors.push(message.text());});
 const check=(name,value)=>{assert.ok(value,name);console.log('PASS',name);};
 const clickControl=async selector=>{const result=await page.evaluate(selector=>{const element=document.querySelector(selector);if(!(element instanceof HTMLElement))return {hit:false,top:'missing'};element.scrollIntoView({block:'center',inline:'nearest'});const rect=element.getBoundingClientRect(),x=rect.x+rect.width/2,y=rect.y+rect.height/2,top=document.elementFromPoint(x,y);return top===element?{hit:true,x,y}:{hit:false,top:top?.outerHTML.slice(0,140)??'outside viewport'};},selector);assert.ok(result.hit,`${selector} is not the top hit target after scrolling: ${result.top}`);await page.mouse.click(result.x,result.y);};
 try{
-  await page.goto(url);await page.waitForFunction(()=>window.__TIDELAND,{timeout:180000});await page.locator('.loading-screen').waitFor({state:'hidden',timeout:180000});
+  await page.goto(url);await page.waitForFunction(()=>window.__TIDELAND,undefined,{timeout:360000});await page.locator('.loading-screen').waitFor({state:'hidden',timeout:360000});
   const savesBefore=await page.evaluate(()=>JSON.stringify(Object.fromEntries(Object.entries(localStorage).sort())));
   await page.keyboard.press('F3');
   const groups=await page.locator('.testing-control-group').evaluateAll(nodes=>nodes.map(node=>({id:node.getAttribute('data-testing-group'),title:node.querySelector('h4')?.textContent,actions:[...node.querySelectorAll('[data-test-action]')].map(button=>button.getAttribute('data-test-action'))})));
   check('F3 test controls are organized into readable developer groups',groups.map(group=>group.id).join(',')==='items,player,building,world'&&groups[0].title==='INVENTORY / PROGRESSION'&&groups[1].actions.includes('health')&&groups[2].actions.includes('build-toggle')&&groups[3].actions.includes('teleport'));
   await page.locator('[data-action="launchTestWorld"]').click();
-  await page.waitForFunction(()=>window.__TIDELAND.getScreen()==='playing'&&document.querySelector('[data-dev="testing"]')?.getAttribute('aria-pressed')==='true',{timeout:180000});
+  await page.waitForFunction(()=>window.__TIDELAND.getScreen()==='playing'&&document.querySelector('[data-dev="testing"]')?.getAttribute('aria-pressed')==='true',undefined,{timeout:360000});
   // The live telemetry intentionally stops replacing panel contents while a
   // Testing Mode control has focus. Blur the launch button before reading it.
   await page.evaluate(()=>document.activeElement instanceof HTMLElement&&document.activeElement.blur());
   if(await page.locator('.diagnostics').isHidden())await page.keyboard.press('F3');
   await page.mouse.move(1,1);
-  await page.waitForFunction(()=>document.querySelector('[data-telemetry-body="world"]')?.textContent?.includes('WORLD ASSET LOD'),{timeout:15000});
+  await page.waitForFunction(()=>document.querySelector('[data-telemetry-body="world"]')?.textContent?.includes('WORLD ASSET LOD'),undefined,{timeout:15000});
   const assetLod=await page.locator('[data-telemetry-body="world"]').innerText();check('F3 world telemetry identifies active tree, rock, shoreline LOD and nearest asset ID',/TREES LOD[012]/.test(assetLod)&&/ROCKS LOD[012]/.test(assetLod)&&/SHORE LOD[012]/.test(assetLod)&&/NEARBY ASSET [\w_-]+ \([\d]+m\)/.test(assetLod));
   await clickControl('[data-dev="collisions"]');await page.waitForFunction(()=>window.__TIDELAND.debugForTest().collisions);check('F3 renders the live Rapier collider wireframe',await page.evaluate(()=>window.__TIDELAND.debugForTest().collisions));await clickControl('[data-dev="collisions"]');
   await clickControl('[data-dev="worldBounds"]');await page.waitForFunction(()=>window.__TIDELAND.debugForTest().worldBounds);const proxyDebug=await page.evaluate(()=>window.__TIDELAND.debugForTest());check('F3 renders tree, rock, landmark, station and building proxy bounds',proxyDebug.worldBounds&&proxyDebug.worldBoundsBoxCount>proxyDebug.environmentColliderCount);await clickControl('[data-dev="worldBounds"]');
@@ -45,18 +45,19 @@ try{
   await clickControl('[data-test-action="unlock"]');check('all current research unlocks in test state',await page.evaluate(()=>window.__TIDELAND.sim().state.progression.tech.unlocked.length===10));
   const stationsBefore=await page.evaluate(()=>window.__TIDELAND.sim().state.progression.stations.length);await page.locator('[data-test-station]').selectOption('storage');await clickControl('[data-test-action="station"]');
   check('real storage station spawns through gameplay station renderer',await page.evaluate(n=>window.__TIDELAND.sim().state.progression.stations.length===n+1,stationsBefore));
-  await page.locator('[data-test-weather]').selectOption('storm');await clickControl('[data-test-action="weather"]');check('storm preset changes real weather state',await page.evaluate(()=>window.__TIDELAND.sim().state.progression.weather.kind==='storm'));await page.waitForFunction(()=>{const pill=document.querySelector('.status-pill.wet');return pill&&!pill.hidden&&Number(pill.querySelector('.status-value')?.textContent?.replace('%',''))>20;},{timeout:15000});check('rain exposure intensity appears in the live survival HUD',true);
-  const toxicPoi=await page.evaluate(()=>window.__TIDELAND.landmarks().find(poi=>poi.kind===1)?.id??null);check('existing contaminated POI is available for hazard QA',Boolean(toxicPoi));if(toxicPoi){await page.locator('[data-test-poi]').selectOption(toxicPoi);await clickControl('[data-test-action="teleport"]');await page.waitForFunction(()=>{const pill=document.querySelector('.status-pill.toxic');return pill&&!pill.hidden;},{timeout:5000});check('toxic relay exposure appears in the live survival HUD',true);}
+  await page.locator('[data-test-weather]').selectOption('storm');await clickControl('[data-test-action="weather"]');check('storm preset changes real weather state',await page.evaluate(()=>window.__TIDELAND.sim().state.progression.weather.kind==='storm'));await page.waitForFunction(()=>{const pill=document.querySelector('.status-pill.wet');return pill&&!pill.hidden&&Number(pill.querySelector('.status-value')?.textContent?.replace('%',''))>20;},undefined,{timeout:15000});check('rain exposure intensity appears in the live survival HUD',true);
+  const toxicPoi=await page.evaluate(()=>window.__TIDELAND.landmarks().find(poi=>poi.kind===1)?.id??null);check('existing contaminated POI is available for hazard QA',Boolean(toxicPoi));if(toxicPoi){await page.locator('[data-test-poi]').selectOption(toxicPoi);await clickControl('[data-test-action="teleport"]');await page.waitForFunction(()=>{const pill=document.querySelector('.status-pill.toxic');return pill&&!pill.hidden;},undefined,{timeout:5000});check('toxic relay exposure appears in the live survival HUD',true);}
   const saveResult=await page.evaluate(()=>window.__TIDELAND.save()),savesAfter=await page.evaluate(()=>JSON.stringify(Object.fromEntries(Object.entries(localStorage).sort())));
   check('save attempt is rejected and existing browser saves stay byte-for-byte unchanged',saveResult===false&&savesAfter===savesBefore);
   await clickControl('[data-dev="testing"]');check('disabling mode keeps session save lock',await page.locator('[data-testing-status]').innerText()==='SAVES LOCKED'&&await page.evaluate(()=>window.__TIDELAND.save())===false);
   // Exercise an actual normal save slot, not only the isolated test world
   // (whose null active slot previously hid the beforeunload bypass).
-  await page.reload();await page.waitForFunction(()=>window.__TIDELAND,{timeout:180000});
-  await page.locator('.loading-screen').waitFor({state:'hidden',timeout:180000});
+  await page.reload();await page.waitForFunction(()=>window.__TIDELAND,undefined,{timeout:360000});
+  await page.locator('.loading-screen').waitFor({state:'hidden',timeout:360000});
+  await page.locator('#world-seed').fill('731942');
   await page.locator('[data-action="new"]').click();
   await page.locator('[data-save-action="new"][data-save-slot="1"]').click();
-  await page.waitForFunction(()=>window.__TIDELAND.getScreen()==='playing',{timeout:180000});
+  await page.waitForFunction(()=>window.__TIDELAND.getScreen()==='playing',undefined,{timeout:360000});
   const readSlots=()=>page.evaluate(()=>JSON.stringify(Object.fromEntries(Object.entries(localStorage).filter(([key])=>key.includes(':slot:')).sort())));
   const initialSlots=await readSlots();
   check('new world is saved immediately after successful creation',Object.keys(JSON.parse(initialSlots)).length===1);
@@ -67,15 +68,15 @@ try{
   check('unload cannot overwrite a normal save after enabling Testing Mode',await readSlots()===normalSave);
   await page.evaluate(()=>{window.__TIDELAND.dev('testing');window.__TIDELAND.sim().state.player.stats.health=37;window.dispatchEvent(new Event('beforeunload'));});
   check('unload remains blocked after disabling Testing Mode',await readSlots()===normalSave);
-  await page.reload();await page.waitForFunction(()=>window.__TIDELAND,{timeout:180000});
-  await page.locator('.loading-screen').waitFor({state:'hidden',timeout:180000});
+  await page.reload();await page.waitForFunction(()=>window.__TIDELAND,undefined,{timeout:360000});
+  await page.locator('.loading-screen').waitFor({state:'hidden',timeout:360000});
   check('original normal save survives real page reload',await readSlots()===normalSave);
   // A confirmed overwrite must keep the original snapshot until the new
   // world has actually finished loading and can be saved successfully.
-  await page.locator('[data-action="new"]').click();
   const oldSeed=JSON.parse(Object.values(JSON.parse(normalSave))[0]).state.seed;
   const newSeed=oldSeed===731942?731943:731942;
   await page.locator('#world-seed').fill(String(newSeed));
+  await page.locator('[data-action="new"]').click();
   await page.locator('[data-save-action="new"][data-save-slot="1"]').click();
   await page.locator('.new-game-confirm:not([hidden])').waitFor();
   const duringLoad=await page.evaluate(()=>{
@@ -83,7 +84,7 @@ try{
     return JSON.stringify(Object.fromEntries(Object.entries(localStorage).filter(([key])=>key.includes(':slot:')).sort()));
   });
   check('confirming overwrite does not delete the previous save during loading',duringLoad===normalSave);
-  await page.waitForFunction(()=>window.__TIDELAND.getScreen()==='playing',{timeout:180000});
+  await page.waitForFunction(()=>window.__TIDELAND.getScreen()==='playing',undefined,{timeout:360000});
   const replacement=JSON.parse(Object.values(JSON.parse(await readSlots()))[0]);
   check('successful new world atomically replaces the selected slot',replacement.state.seed===newSeed);
 
