@@ -9,10 +9,11 @@ Decision (2026-12-04): continue the existing browser game on TypeScript, Three.j
 - [x] Add browser regression coverage using an existing normal save slot.
 - [x] Integrate the complete unreleased v0.14.2 branch (109 commits) with a history-preserving merge into the development branch, PR #19; verify both unload fix and browser QA survived.
 - [x] Defer save-slot replacement until successful world creation; preserve old data on validation/storage failure; block save writes and slot management during world loading.
-- [x] Add atomic replacement unit coverage and safe-overwrite browser scenarios (execution pending).
+- [x] Add atomic replacement unit coverage and safe-overwrite browser scenarios (browser execution pending).
 - [x] Enable CI on `dev/**` pushes without enabling Pages deployment; run syntax check, unit suite and build.
 - [x] Audit branch history; no branches deleted. See BRANCH-AUDIT.md.
-- [ ] Run npm ci, npm test, npm run build and browser QA against the candidate; record results.
+- [x] Verify npm ci, QA script syntax, npm test (594/594, 58 files) and npm run build on integrated commit 7f48484c764dc668280e6436af0828cab921bf91 (GitHub Actions run 47414545024, success).
+- [ ] Execute integrated browser QA and record results.
 - [ ] Audit failed world transitions, resource disposal and simulation/render boundaries.
 - [ ] Extract narrowly scoped lifecycle responsibilities from GameApp only with regression coverage.
 - [ ] Record baseline FPS, p95 frame time, draw calls, triangles and startup time for matched seed/quality/hardware.
@@ -20,20 +21,36 @@ Decision (2026-12-04): continue the existing browser game on TypeScript, Three.j
 
 Acceptance: manual, autosave and unload paths respect session save locks; normal saves still work; no save schema change; existing unit suite and build pass; browser QA passes; main/Pages remain unchanged until review.
 
-## v0.16.0 — Player & Interaction
-Prioritize moment-to-moment feel: input latency, reliable movement/camera, viewmodel wall clearance, item-specific animations, gathering feedback, spatial sound and readable HUD. Keep existing controls and provide configurable effects. Test on Windows and macOS.
+## Project Renaissance — revised milestone order
 
-## v0.17.0 — Building & Base Progression
-Extend snapping and support rules, triangle foundations, stairs and half walls incrementally; preserve old structures. Expand Homestead authorization and upkeep with clear costs. Add tests for collision, sockets, removal, repair and save/reload.
+The owner requests a complete visual and presentation redesign. Keep original Tideland identity and licensed/original art; Rust is a gameplay and quality reference, not a source of copied assets. Deliver small playable checkpoints.
 
-## v0.18.0 — Exploration & Economy
-Make the first 30 minutes meaningful: starter shore, useful loot, workbench research, recycler, risk/reward at POIs. Add distinct routes and loot tiers before expanding map size. Tune food, water and resource pacing using playtests.
+### v0.15 — Foundation & repository
+Complete lifecycle QA, split narrow GameApp responsibilities and establish repeatable performance baselines. Refresh README, documentation, release presentation and screenshots from actual builds. Keep existing branch history until safe cleanup is possible. Main/Pages stays untouched during development.
 
-## v0.19.0 — World & Art
-Improve terrain material transitions, forests, industrial landmarks, light, water and weather within measured frame budgets. Use original/licensed assets only. Preserve world generation identities; opt-in new generation for layout changes.
+### v0.16 — Interface 2.0
+Redesign main menu, save browser, settings, loading screen, HUD, hotbar, inventory, crafting and map. Establish reusable type, color, spacing and interaction tokens; retain Czech/English localization, keyboard navigation, responsive layouts and real loading progress. Use the existing live world backdrop.
 
-## v0.20.0 — Combat & AI
-Improve scavenger behavior, wildlife, animations, damage feedback, base defense and progression. Keep combat data-driven and deterministic where practical.
+### v0.17 — Graphics Overhaul
+Audit textures and materials; develop original/licensed PBR sets for soil, grass, rock, wood, metal and concrete. Improve lighting, shadows, color grading and atmospheric depth. Benchmark before/after on fixed seed and matched settings. Avoid unbounded texture memory.
+
+### v0.18 — Living World
+Build on integrated v0.14.2 world art: water, weather, wet surfaces, vegetation, landmarks and varied terrain. Preserve old generation identities; opt-in new generation for layout changes.
+
+### v0.19 — Player Overhaul
+Improve input response, movement, camera, hand/tool models, item animations, gathering feedback, spatial sound and viewmodel clipping. Keep configurable effects and test on Windows and macOS.
+
+### v0.20 — Building 2.0
+Extend snapping and support rules, triangle foundations, stairs and half walls incrementally; preserve old structures. Expand Homestead authorization and upkeep. Test placement, collision, demolition, repair and saves.
+
+### v0.21 — Survival 2.0
+Make the first 30 minutes meaningful: starter shore, useful loot, workbench research, recycler and risk/reward at POIs. Tune food, water and resource pacing with playtests.
+
+### v0.22 — Combat 2.0
+Improve wildlife and scavenger behavior, animations, damage feedback, base defense and progression; keep combat data-driven.
+
+### v0.23–0.25 — Multiplayer and Renaissance
+Prototype two clients, then alpha synchronization and persistence, followed by a consolidated release candidate. Keep single-player functional. These milestones are conditional on measured stability.
 
 ## Network prototype (parallel architecture track, not a release promise)
 Single-player remains fully playable. Establish a transport-independent command/state boundary before networking. Prototype two clients and a server-authoritative simulation; server owns inventories, crafting, damage, structures and persistence. Use interpolation, bounded tick rates, input validation and interest management. Keep server secrets/admin actions separate from browser diagnostics. Expand player counts only after measurement.
