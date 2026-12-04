@@ -35,6 +35,18 @@ export function mineralColorTexture(kind:MineralSurface,seed:number,size=512):TH
   map.magFilter=THREE.LinearFilter;map.minFilter=THREE.LinearMipmapLinearFilter;map.generateMipmaps=true;map.anisotropy=8;map.needsUpdate=true;
   return map;
 }
+/** One shared terrain micro-normal texture; same sampler and dimensions as the legacy map. */
+export function mineralTerrainNormalTexture(seed=8241,size=256):THREE.DataTexture {
+  const soil=mineralMaps('soil',seed,size).normal,rock=mineralMaps('rock',seed^541,size).normal;
+  for(let i=0;i<soil.length;i+=4){
+    const x=(soil[i]!*0.65+rock[i]!*0.35)/127.5-1,y=(soil[i+1]!*0.65+rock[i+1]!*0.35)/127.5-1,z=(soil[i+2]!*0.65+rock[i+2]!*0.35)/127.5-1,len=Math.hypot(x,y,z)||1;
+    soil[i]=Math.round((x/len*.5+.5)*255);soil[i+1]=Math.round((y/len*.5+.5)*255);soil[i+2]=Math.round((z/len*.5+.5)*255);
+  }
+  const map=new THREE.DataTexture(soil,size,size,THREE.RGBAFormat);
+  map.colorSpace=THREE.NoColorSpace;map.wrapS=map.wrapT=THREE.RepeatWrapping;map.repeat.set(224,224);
+  map.magFilter=THREE.LinearFilter;map.minFilter=THREE.LinearMipmapLinearFilter;map.generateMipmaps=true;map.anisotropy=8;map.needsUpdate=true;
+  return map;
+}
 export function groundTexture(kind:'grass'|'dry'|'sand'|'rock'|'dirt'|'snow',seed:number,worldRevision=0):THREE.CanvasTexture {
   const [c,ctx]=canvas(512),n=new Noise(seed),rand=randomSource(seed),revision6Snow=kind==='snow'&&worldRevision>=6;const img=ctx.createImageData(512,512);
   const base=kind==='grass'?[88,98,69]:kind==='dry'?[139,122,76]:kind==='sand'?[172,162,138]:kind==='dirt'?[101,82,58]:kind==='snow'?(revision6Snow?[190,204,210]:[211,218,218]):[108,107,96];
@@ -181,7 +193,7 @@ export function leafMassTexture(seed=741):THREE.CanvasTexture {
   return texture(c);
 }
 export function terrainMaterial(worldRevision=0):THREE.MeshStandardMaterial {
-  const grass=groundTexture('grass',184),dry=groundTexture('dry',318),sand=groundTexture('sand',921),rock=worldRevision>=6?mineralColorTexture('rock',541):groundTexture('rock',541),dirt=worldRevision>=6?mineralColorTexture('soil',712):groundTexture('dirt',712),mud=worldRevision>=6?mineralColorTexture('soil',1962):groundTexture('dirt',1962),snow=groundTexture('snow',1181,worldRevision),detailNormal=terrainDetailNormalTexture(8241);
+  const grass=groundTexture('grass',184),dry=groundTexture('dry',318),sand=groundTexture('sand',921),rock=worldRevision>=6?mineralColorTexture('rock',541):groundTexture('rock',541),dirt=worldRevision>=6?mineralColorTexture('soil',712):groundTexture('dirt',712),mud=worldRevision>=6?mineralColorTexture('soil',1962):groundTexture('dirt',1962),snow=groundTexture('snow',1181,worldRevision),detailNormal=worldRevision>=6?mineralTerrainNormalTexture(8241):terrainDetailNormalTexture(8241);
   const revision6=worldRevision>=6,surfaceWetness={value:0},revision6Moss={value:revision6?1:0},mat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.98,metalness:0,normalMap:detailNormal,normalScale:new THREE.Vector2(.16,.16)});
   mat.userData.surfaceWetness=surfaceWetness;
   mat.userData.textures=[grass,dry,sand,rock,dirt,mud,snow,detailNormal];
