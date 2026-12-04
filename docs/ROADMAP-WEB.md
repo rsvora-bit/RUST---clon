@@ -38,7 +38,9 @@ Decision (2026-12-04): continue the existing browser game on TypeScript, Three.j
 - [x] Checkpoint 09: confirm 616/616 unit tests in 64 files (run 47425448093); build failed with TS2554 in test fixture. Correct FogExp2 constructor. New CI pending.
 - [x] Inspect checkpoint 07 browser failure at collider debug assertion and review seven actual screenshots. Move inventory transition after mouse-driven F3 actions to avoid pointer-lock interception; retain collider, hazard and save checks, add explicit diagnostics. This is a suspected cause until rerun.
 - [x] Repository is already renamed to rsvora-bit/Tideland (same repository ID); update README and archive release links in development, add tag-to-commit archive manifest and RELEASE-AND-RENAME.md. Public Pages and complete tag inventory still require verification. No production changes.
-- [ ] Verify current CI, independent World QA and Save QA, then integrate stacked PRs #22 → #21 → #20 only after combined validation (check current heads, mark ready, merge with history, then revalidate Foundation).
+- [x] Checkpoint 10: implement archive manifest/tag/asset verifier and fixture regression; local Node test passed with exact GitHub blob hashes. Wire verifier into archive assembly and record remote tag inventory in development CI.
+- [x] Add v0.15.0 release candidate checklist and immutable archive verification limits to RELEASE-AND-RENAME.md.
+- [ ] Verify current CI, independent World QA and Save QA, then integrate stacked PRs #22 → #21 → #20 only after combined validation (check current heads, mark ready, merge with history, then revalidate Foundation). Run 47427898861 remained pending without jobs at checkpoint 10 inspection; no speculative runtime changes or merges.
 - [ ] Vegetation overhaul remains gated on a validated Foundation. No vegetation or world-generation changes in checkpoint 08.
 - [ ] Integrate material pilot only after HUD and browser verification.
 - [ ] Record baseline FPS, p95 frame time, draw calls, triangles and startup time for matched seed/quality/hardware.
