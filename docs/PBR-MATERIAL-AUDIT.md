@@ -40,3 +40,12 @@ Sources: src/world/materials.ts and src/rendering/materials.ts. Existing GLB ass
 - Five unit regression cases cover periodicity, determinism, map encoding, texture metadata/disposal and invalid dimensions.
 - Browser screenshot review of checkpoint 04 showed simplistic materials and short-window footer clipping; the compact menu now has a short-height layout. The storm HUD test retains the >20% threshold and uses a longer wall-clock timeout for SwiftShader. This is a hypothesis, not proof of a fixed gameplay bug.
 - Before approving the pilot: validate build/browser QA, capture matching rock/soil views and compare hardware frame timings. Revert the pilot independently if visual quality or measured costs regress.
+
+## Checkpoint 07 — lighting and relief
+
+- Revision 6 uses a single 256px linear-space soil/rock micro-normal map blended from the procedural generators, replacing the existing shared normal texture, with matching repeat and mipmapped filtering. This is a shared micro-relief map, not a fully aligned per-surface normal atlas. World-space rocks retain derivative relief from their triplanar albedo; no extra per-pixel texture samples.
+- Coastal lighting responds to solar elevation and weather: less ambient flattening in daylight, warmer low-angle sun, weaker direct light during storms, stronger atmospheric haze. Legacy world light profile remains; the existing optional high/ultra post-process grade is refined around linear midgray globally.
+- Directional-light targets snap to texel increments in light-camera space rather than 2m world coordinates for revision 6. Shadow resolution, caster count, render passes and quality settings remain unchanged. Actual shimmer and FPS must be checked on hardware.
+- PBR run 47423628682: 608 passed / 2 failed of 610. Corrected the normal length tolerance to the theoretical RGB8 quantization bound (sqrt(3)/255) and updated the regression test for the explicitly changed stone shader cache key. Neither original failure is hidden.
+- HUD run 47422711644: 605 unit tests and build passed, browser timed out on the 15-second storm wetness wait. Reviewed five actual screenshots; gameplay and inventory captures now happen before later hazard checks. Retain >20% wetness threshold and 120-second limit; log elapsed time, weather, HUD markup and render stats if it fails.
+- New branch dev/renaissance-lighting stacks on dev/renaissance-pbr. Prior PRs remain unmerged. Latest unit, build, browser, screenshot and hardware verification are pending.
