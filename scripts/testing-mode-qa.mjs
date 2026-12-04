@@ -45,5 +45,24 @@ try{
   const saveResult=await page.evaluate(()=>window.__TIDELAND.save()),savesAfter=await page.evaluate(()=>JSON.stringify(Object.fromEntries(Object.entries(localStorage).sort())));
   check('save attempt is rejected and existing browser saves stay byte-for-byte unchanged',saveResult===false&&savesAfter===savesBefore);
   await clickControl('[data-dev="testing"]');check('disabling mode keeps session save lock',await page.locator('[data-testing-status]').innerText()==='SAVES LOCKED'&&await page.evaluate(()=>window.__TIDELAND.save())===false);
+  // Exercise an actual normal save slot, not only the isolated test world
+  // (whose null active slot previously hid the beforeunload bypass).
+  await page.reload();await page.waitForFunction(()=>window.__TIDELAND,{timeout:180000});
+  await page.locator('.loading-screen').waitFor({state:'hidden',timeout:180000});
+  await page.locator('[data-action="new"]').click();
+  await page.locator('[data-save-action="new"][data-save-slot="1"]').click();
+  await page.waitForFunction(()=>window.__TIDELAND.getScreen()==='playing',{timeout:180000});
+  const readSlots=()=>page.evaluate(()=>JSON.stringify(Object.fromEntries(Object.entries(localStorage).filter(([key])=>key.includes(':slot:')).sort())));
+  const initialSlots=await readSlots();
+  await page.evaluate(()=>window.dispatchEvent(new Event('beforeunload')));
+  const normalSave=await readSlots();
+  check('normal session unload writes a real save slot',normalSave!==initialSlots&&Object.keys(JSON.parse(normalSave)).length===1);
+  await page.evaluate(()=>{window.__TIDELAND.dev('testing');window.__TIDELAND.sim().state.player.stats.health=42;window.dispatchEvent(new Event('beforeunload'));});
+  check('unload cannot overwrite a normal save after enabling Testing Mode',await readSlots()===normalSave);
+  await page.evaluate(()=>{window.__TIDELAND.dev('testing');window.__TIDELAND.sim().state.player.stats.health=37;window.dispatchEvent(new Event('beforeunload'));});
+  check('unload remains blocked after disabling Testing Mode',await readSlots()===normalSave);
+  await page.reload();await page.waitForFunction(()=>window.__TIDELAND,{timeout:180000});
+  await page.locator('.loading-screen').waitFor({state:'hidden',timeout:180000});
+  check('original normal save survives real page reload',await readSlots()===normalSave);
   assert.equal(errors.length,0,`browser console/page errors:\n${errors.join('\n')}`);console.log('PASS no browser console or page errors');
 } catch(error){console.error('BROWSER QA ERRORS',errors);throw error;} finally {await browser.close();}
