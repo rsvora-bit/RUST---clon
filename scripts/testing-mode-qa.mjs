@@ -42,6 +42,15 @@ try{
   check('F3 test controls are organized into readable developer groups',groups.map(group=>group.id).join(',')==='items,player,building,world'&&groups[0].title==='INVENTORY / PROGRESSION'&&groups[1].actions.includes('health')&&groups[2].actions.includes('build-toggle')&&groups[3].actions.includes('teleport'));
   await page.locator('[data-action="launchTestWorld"]').click();
   await page.waitForFunction(()=>window.__TIDELAND.getScreen()==='playing'&&document.querySelector('[data-dev="testing"]')?.getAttribute('aria-pressed')==='true',undefined,{timeout:360000});
+  // Capture gameplay and inventory before any later hazard/save regression can fail.
+  if(await page.locator('.diagnostics').isVisible())await page.keyboard.press('F3');
+  await capture('06-isolated-gameplay');
+  await page.keyboard.press('Tab');
+  await page.waitForFunction(()=>window.__TIDELAND.getScreen()==='inventory',undefined,{timeout:60000});
+  check('isolated inventory retains all backpack, belt and equipment slots',await page.locator('.inventory-backpack .item-slot').count()===24&&await page.locator('.inventory-belt .item-slot').count()===6&&await page.locator('.equipment-slots .equipment-slot').count()===4);
+  await capture('07-isolated-inventory');
+  await page.keyboard.press('Tab');
+  await page.waitForFunction(()=>window.__TIDELAND.getScreen()==='playing',undefined,{timeout:60000});
   // The live telemetry intentionally stops replacing panel contents while a
   // Testing Mode control has focus. Blur the launch button before reading it.
   await page.evaluate(()=>document.activeElement instanceof HTMLElement&&document.activeElement.blur());
@@ -71,7 +80,7 @@ try{
   await clickControl('[data-test-action="unlock"]');check('all current research unlocks in test state',await page.evaluate(()=>window.__TIDELAND.sim().state.progression.tech.unlocked.length===10));
   const stationsBefore=await page.evaluate(()=>window.__TIDELAND.sim().state.progression.stations.length);await page.locator('[data-test-station]').selectOption('storage');await clickControl('[data-test-action="station"]');
   check('real storage station spawns through gameplay station renderer',await page.evaluate(n=>window.__TIDELAND.sim().state.progression.stations.length===n+1,stationsBefore));
-  await page.locator('[data-test-weather]').selectOption('storm');await clickControl('[data-test-action="weather"]');check('storm preset changes real weather state',await page.evaluate(()=>window.__TIDELAND.sim().state.progression.weather.kind==='storm'));await page.waitForFunction(()=>{const pill=document.querySelector('.status-pill.wet');return pill&&!pill.hidden&&Number(pill.querySelector('.status-value')?.textContent?.replace('%',''))>20;},undefined,{timeout:120000});check('rain exposure intensity appears in the live survival HUD',true);
+  await page.locator('[data-test-weather]').selectOption('storm');await clickControl('[data-test-action="weather"]');check('storm preset changes real weather state',await page.evaluate(()=>window.__TIDELAND.sim().state.progression.weather.kind==='storm'));const wetStart=await page.evaluate(()=>({elapsed:window.__TIDELAND.sim().state.elapsed,weather:{...window.__TIDELAND.sim().state.progression.weather}}));try{await page.waitForFunction(()=>{const pill=document.querySelector('.status-pill.wet');return pill&&!pill.hidden&&Number(pill.querySelector('.status-value')?.textContent?.replace('%',''))>20;},undefined,{timeout:120000,polling:250});}catch(error){console.error('WETNESS DIAGNOSTICS',JSON.stringify({start:wetStart,end:await page.evaluate(()=>({screen:window.__TIDELAND.getScreen(),elapsed:window.__TIDELAND.sim().state.elapsed,weather:{...window.__TIDELAND.sim().state.progression.weather},hud:document.querySelector('.status-pill.wet')?.outerHTML,stats:window.__TIDELAND.stats()}))}));await capture('08-wetness-failure');throw error;}check('rain exposure intensity appears in the live survival HUD',true);await capture('08-storm');
   const toxicPoi=await page.evaluate(()=>window.__TIDELAND.landmarks().find(poi=>poi.kind===1)?.id??null);check('existing contaminated POI is available for hazard QA',Boolean(toxicPoi));if(toxicPoi){await page.locator('[data-test-poi]').selectOption(toxicPoi);await clickControl('[data-test-action="teleport"]');await page.waitForFunction(()=>{const pill=document.querySelector('.status-pill.toxic');return pill&&!pill.hidden;},undefined,{timeout:60000});check('toxic relay exposure appears in the live survival HUD',true);}
   const saveResult=await page.evaluate(()=>window.__TIDELAND.save()),savesAfter=await page.evaluate(()=>JSON.stringify(Object.fromEntries(Object.entries(localStorage).sort())));
   check('save attempt is rejected and existing browser saves stay byte-for-byte unchanged',saveResult===false&&savesAfter===savesBefore);
