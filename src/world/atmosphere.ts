@@ -17,6 +17,8 @@ export class Atmosphere {
   private readonly mist={value:0};
   private readonly stormTint=new THREE.Color(.29,.27,.38);private readonly mountainTint=new THREE.Color();
   get daylightAmount(){return this.daylight;}
+  /** Revision 6 already applies weather attenuation in its coastal light profile. */
+  get usesCoastalLighting(){return this.worldRevision>=6;}
 
   constructor(readonly scene:THREE.Scene,heightTexture:THREE.DataTexture,readonly terrainSize=720,private readonly seed=731942,private readonly worldRevision=5){
     this.sky=new THREE.Mesh(new THREE.SphereGeometry(1600,40,20),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,uniforms:{sunDir:{value:this.sunDirection},daylight:{value:1},clock:{value:0},weather:{value:0},storm:{value:0},lightning:{value:0},mist:this.mist,mistTint:{value:this.fog.color}},vertexShader:`varying vec3 vDirection;void main(){vDirection=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,fragmentShader:`
