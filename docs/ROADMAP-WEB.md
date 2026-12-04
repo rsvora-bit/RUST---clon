@@ -7,6 +7,11 @@ Decision (2026-12-04): continue the existing browser game on TypeScript, Three.j
 - [x] Inspect GameApp, GameSimulation, save storage, core state, terrain and CI.
 - [x] Protect normal saves from the unload bypass during Testing Mode and world loading.
 - [x] Add browser regression coverage using an existing normal save slot.
+- [x] Integrate the complete unreleased v0.14.2 branch (109 commits) with a history-preserving merge into the development branch, PR #19; verify both unload fix and browser QA survived.
+- [x] Defer save-slot replacement until successful world creation; preserve old data on validation/storage failure; block save writes and slot management during world loading.
+- [x] Add atomic replacement unit coverage and safe-overwrite browser scenarios (execution pending).
+- [x] Enable CI on `dev/**` pushes without enabling Pages deployment; run syntax check, unit suite and build.
+- [x] Audit branch history; no branches deleted. See BRANCH-AUDIT.md.
 - [ ] Run npm ci, npm test, npm run build and browser QA against the candidate; record results.
 - [ ] Audit failed world transitions, resource disposal and simulation/render boundaries.
 - [ ] Extract narrowly scoped lifecycle responsibilities from GameApp only with regression coverage.
