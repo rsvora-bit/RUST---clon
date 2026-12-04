@@ -381,3 +381,14 @@
   .tide-ui .hud-renaissance .vital>div>span { font-size: 9px; }
 }
 @media (prefers-reduced-motion: reduce) { .tide-ui .hud-renaissance .vital.critical>div { animation: none; } }
+
+/* Screenshot review: fit the primary menu and footer in short desktop windows. */
+@media (max-height: 620px) {
+  .tide-ui[data-screen="menu"] .menu-renaissance { padding: 14px clamp(14px,3vw,36px); gap: 10px; }
+  .tide-ui .menu-renaissance .menu-masthead { padding-bottom: 6px; }
+  .tide-ui .menu-renaissance .menu-content h1 { font-size: clamp(48px,8vw,82px); margin: 6px 0 8px; }
+  .tide-ui .menu-renaissance .main-nav { margin-top: 12px; gap: 4px; }
+  .tide-ui .menu-renaissance .menu-link { min-height: 40px; padding-block: 4px; }
+  .tide-ui .menu-renaissance .seed-control { margin-top: 8px; }
+  .tide-ui .menu-renaissance .menu-footer-actions button { min-height: 32px; }
+}
