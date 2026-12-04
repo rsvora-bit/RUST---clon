@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type {EffectQuality,GraphicsQuality,ShadowQuality} from '../core/types';
 import {mountainLayer} from './horizon';
+import {coastalLighting,snapShadowTarget} from './coastalLighting';
 
 export class Atmosphere {
   readonly sky:THREE.Mesh<THREE.SphereGeometry,THREE.ShaderMaterial>;
@@ -11,6 +12,7 @@ export class Atmosphere {
   readonly horizon=new THREE.Group();private horizonGeometries:THREE.BufferGeometry[]=[];private horizonMaterials:THREE.Material[]=[];
   readonly sunDirection=new THREE.Vector3(-.5,.72,.4).normalize();
   private readonly illuminationDirection=new THREE.Vector3();
+  private readonly shadowRight=new THREE.Vector3();private readonly shadowUp=new THREE.Vector3();
   private elapsed=0;private daylight=1;private underwaterTarget=0;private underwater=0;private readonly underwaterTint=new THREE.Color(0x18424d);
   private readonly mist={value:0};
   private readonly stormTint=new THREE.Color(.29,.27,.38);private readonly mountainTint=new THREE.Color();
@@ -58,7 +60,8 @@ export class Atmosphere {
     this.elapsed+=dt;const a=(time-6)/24*Math.PI*2;this.sunDirection.set(-Math.cos(a)*.75,Math.sin(a),.42).normalize();this.daylight=THREE.MathUtils.smoothstep(this.sunDirection.y,-.16,.26);
     this.sun.intensity=.28+this.daylight*2.50;this.sun.color.setRGB(.52+this.daylight*.48,.62+this.daylight*.31,.88+this.daylight*.19);this.fill.intensity=1.42+this.daylight*.58;this.fill.color.setRGB(.60+this.daylight*.10,.67+this.daylight*.09,.86+this.daylight*.06);this.fill.groundColor.setRGB(.42+this.daylight*.05,.45+this.daylight*.05,.52);
     this.underwater=THREE.MathUtils.damp(this.underwater,this.underwaterTarget,3,dt);const weather=this.sky.material.uniforms.weather.value as number,storm=this.sky.material.uniforms.storm.value as number;this.fog.color.setRGB(.05+.48*this.daylight,.078+.55*this.daylight,.14+.61*this.daylight).lerp(this.stormTint,storm*.45).lerp(this.underwaterTint,this.underwater*.78);this.fog.density=.00105+(1-this.daylight)*.00162+storm*.00048+weather*.00012+this.underwater*.015;
-    const sx=Math.round(camera.x/2)*2,sz=Math.round(camera.z/2)*2;this.sun.target.position.set(sx,camera.y-5,sz);this.illuminationDirection.copy(this.sunDirection).multiplyScalar(this.daylight).addScaledVector(this.sunDirection,-(1-this.daylight)).normalize();this.sun.position.copy(this.sun.target.position).addScaledVector(this.illuminationDirection,105);this.sky.position.copy(camera);this.horizon.position.set(camera.x,camera.y-28,camera.z);
+    if(this.worldRevision>=6){const profile=coastalLighting(this.daylight,this.sunDirection.y,weather,storm);this.sun.intensity=profile.sunIntensity;this.fill.intensity=profile.fillIntensity;this.sun.color.setRGB(...profile.sunColor);this.fill.color.setRGB(...profile.fillColor);this.fill.groundColor.setRGB(...profile.groundColor);this.fog.density=profile.fogDensity+this.underwater*.015;}
+    const sx=Math.round(camera.x/2)*2,sz=Math.round(camera.z/2)*2;this.sun.target.position.set(sx,camera.y-5,sz);this.illuminationDirection.copy(this.sunDirection).multiplyScalar(this.daylight).addScaledVector(this.sunDirection,-(1-this.daylight)).normalize();if(this.worldRevision>=6){const shadow=this.sun.shadow,c=shadow.camera;this.sun.target.position.set(camera.x,camera.y-5,camera.z);snapShadowTarget(this.sun.target.position,this.illuminationDirection,c.right-c.left,c.top-c.bottom,shadow.mapSize.x,shadow.mapSize.y,this.shadowRight,this.shadowUp);}this.sun.position.copy(this.sun.target.position).addScaledVector(this.illuminationDirection,105);this.sky.position.copy(camera);this.horizon.position.set(camera.x,camera.y-28,camera.z);
     this.sky.material.uniforms.daylight.value=this.daylight;this.sky.material.uniforms.clock.value=this.elapsed;this.ocean.material.uniforms.clock.value=this.elapsed;this.ocean.material.uniforms.daylight.value=this.daylight;this.ocean.material.uniforms.cameraPos.value.copy(camera);this.ocean.material.uniforms.storm.value=storm;this.ocean.material.uniforms.underwater.value=this.underwater;this.horizonMaterials.forEach((m,i)=>{const layer=2-i,basic=m as THREE.MeshBasicMaterial|THREE.MeshLambertMaterial;basic.color.setRGB(.055+this.daylight*(.22+layer*.065),.075+this.daylight*(.30+layer*.06),.12+this.daylight*(.35+layer*.055)).multiplyScalar(.68+layer*.12);if(this.worldRevision>=6){const distanceMist=.22+layer*.13;basic.color.lerp(this.fog.color,distanceMist*this.daylight);}this.mountainTint.setRGB(.07+this.daylight*.10,.08+this.daylight*.12,.12+this.daylight*.16);basic.color.lerp(this.mountainTint,storm*.78);const sunset=(1-this.daylight)*Math.max(0,this.sunDirection.y+.16);basic.color.r+=sunset*.2;if(basic instanceof THREE.MeshLambertMaterial)basic.emissiveIntensity=.16+(1-this.daylight)*.68+storm*.10;});
   }
 
