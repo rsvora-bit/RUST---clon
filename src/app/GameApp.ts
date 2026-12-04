@@ -1,3 +1,4 @@
+import {FrameLoop} from './FrameLoop';
 import {createTerrainRaycastMesh} from '../terrain/raycast';
 import {WorldSurvival,IslandMap} from '../survival/WorldSurvival';
 import {Weather,WEATHER} from '../survival/Weather';
@@ -68,10 +69,10 @@ export class GameApp {
   private stationRenderer!:StationRenderer;private stationUI:StationUI;private techTreeUI:TechTreeUI;private terminal:DevTerminal;private openStation:string|null=null;private stationIds=new Set<string>();private stationPlacement:{kind:StationKind;position:THREE.Vector3;valid:boolean}|null=null;private homesteadAlarmKeys=new Set<string>();private poweredHomesteadCores=new Set<string>();private poweredHomesteadStations:Station[]=[];private homesteadAlarmCores=new Set<string>();private scavengerRaidTargets=new Map<string,WildlifeRaidTarget|null>();private lastHomesteadPowerRefresh=-1;
   private lastSafeGrounded:Vec3|null=null;private toxicExposureSeconds=0;private insideToxicZone=false;private coldExposureSeconds=0;private insideColdZone=false;private currentToxicExposure=0;private currentColdExposure=0;private currentWetness=0;
 
-  private last=0;private accumulator=0;private uiTimer=0;private elapsed=0;private autoSave=0;private cooldown=0;private reloadRemaining=0;private reloadSlot=-1;private firearmShotSequence=0;private fps=60;private frameMs=16.7;private timeMultiplier=1;private loading=false;private leftDown=false;private loopStarted=false;private loopMode:'vsync'|'uncapped'|null=null;private frameChannel:MessageChannel|null=null;private knownStructures=new Map<string,string>();private rainBarrels:THREE.Group[]=[];private flyMode=false;private godMode=false;private menuBackdropKey='';private menuCameraPosition=new THREE.Vector3();private menuCameraTarget=new THREE.Vector3();
+  private last=0;private accumulator=0;private uiTimer=0;private elapsed=0;private autoSave=0;private cooldown=0;private reloadRemaining=0;private reloadSlot=-1;private firearmShotSequence=0;private fps=60;private frameMs=16.7;private timeMultiplier=1;private loading=false;private leftDown=false;private loopStarted=false;private readonly frameLoop:FrameLoop;private knownStructures=new Map<string,string>();private rainBarrels:THREE.Group[]=[];private flyMode=false;private godMode=false;private menuBackdropKey='';private menuCameraPosition=new THREE.Vector3();private menuCameraTarget=new THREE.Vector3();
   constructor(private canvas:HTMLCanvasElement,uiRoot:HTMLElement){
     this.uiContainer=uiRoot;
-    this.renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});this.renderer.outputColorSpace=THREE.SRGBColorSpace;this.renderer.toneMapping=THREE.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.08;this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=THREE.PCFSoftShadowMap;this.postFX=new WorldPostFX(this.renderer,this.scene,this.camera);
+    this.renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});this.frameLoop=new FrameLoop({setAnimationLoop:callback=>this.renderer.setAnimationLoop(callback),now:()=>performance.now(),createChannel:()=>new MessageChannel()},timestamp=>this.frame(timestamp),timestamp=>{this.last=timestamp;this.accumulator=0;});this.renderer.outputColorSpace=THREE.SRGBColorSpace;this.renderer.toneMapping=THREE.ACESFilmicToneMapping;this.renderer.toneMappingExposure=1.08;this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=THREE.PCFSoftShadowMap;this.postFX=new WorldPostFX(this.renderer,this.scene,this.camera);
     this.input=new Input(canvas);this.audio=new AudioMixer(this.settings);this.impactFx=new ImpactFX(this.scene);this.gatheringFeedback=new GatheringFeedback(this.scene);this.scene.add(this.torchLight);this.debug=new DebugView(this.scene);
     this.ui=new UI(uiRoot,{
       respawn:()=>this.respawn(),
@@ -94,16 +95,7 @@ export class GameApp {
     this.ui.setSettings(this.settings);this.refreshSaveSlots();this.ui.setLoading(true);this.projection.setBaseFov(this.settings.fov);this.resize();
   }
   async init(){this.ui.setLoading(true);await this.loadingStage(3,'Bootstrapping renderer','Creating the WebGL pipeline and interface');await this.loadingStage(8,'Starting physics engine','Loading Rapier and preparing collision workers');await initPhysics();await this.loadingStage(13,'Preparing preview island','Generating a ready-to-play world behind the main menu');await this.makeWorld(WORLD.SEED);await this.warmUpWorld();this.activeWorld=false;this.ui.setLoading(false);this.setScreen('menu');this.installDevAPI();this.loopStarted=true;this.configureFrameLoop();}
-  private configureFrameLoop(){
-    const mode=this.settings.vsync?'vsync':'uncapped';if(this.loopMode===mode)return;this.loopMode=mode;
-    this.renderer.setAnimationLoop(null);if(this.frameChannel){this.frameChannel.port1.close();this.frameChannel.port2.close();this.frameChannel=null;}this.last=performance.now();this.accumulator=0;
-    if(mode==='vsync'){this.renderer.setAnimationLoop(t=>this.frame(t));return;}
-    // setTimeout(0) is often clamped around 8 ms in foreground tabs, which made
-    // "V-Sync OFF" slower than a 165 Hz display. MessageChannel keeps the game
-    // submission loop uncapped by timer granularity; the browser compositor may
-    // still present at the monitor refresh rate.
-    const channel=new MessageChannel();this.frameChannel=channel;channel.port1.onmessage=()=>{if(this.frameChannel!==channel||this.loopMode!=='uncapped'||this.settings.vsync)return;this.frame(performance.now());channel.port2.postMessage(0);};channel.port2.postMessage(0);
-  }
+  private configureFrameLoop(){this.frameLoop.configure(this.settings.vsync);}
   private async makeWorld(seed:number,saved?:GameState){
     this.menuBackdropKey='';
     this.homesteadAlarmKeys.clear();this.poweredHomesteadCores.clear();this.poweredHomesteadStations=[];this.homesteadAlarmCores.clear();this.scavengerRaidTargets.clear();this.lastHomesteadPowerRefresh=-1;
