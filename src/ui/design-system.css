@@ -319,3 +319,65 @@
   .tide-ui .save-browser-shell>header { flex-wrap: wrap; gap: 12px; }
 }
 @media (prefers-reduced-motion: reduce) { .tide-ui .menu-renaissance { animation: none; } }
+
+/* Renaissance field interface — layout only, all gameplay handlers remain intact. */
+.tide-ui .hud-renaissance .hotbar { gap: 6px; }
+.tide-ui .hud-renaissance .hotbar .item-slot { background: rgb(9 19 17 / 88%); backdrop-filter: none; border-color: var(--tide-line-strong); }
+.tide-ui .hud-renaissance .hotbar .item-slot.selected { border: 2px solid var(--tide-copper); background: linear-gradient(145deg,#60442f,#23291f); box-shadow: 0 2px 12px #0007; }
+.tide-ui .hud-renaissance .hotbar .item-slot.selected::after { background: var(--tide-copper); height: 3px; }
+.tide-ui .hud-renaissance .active-item-name { color: var(--tide-text); font-size: 15px; font-weight: 600; text-shadow: 0 2px 5px #000; }
+.tide-ui .hud-renaissance .hotbar-caption { color: var(--tide-text-soft); font-size: 10px; }
+.tide-ui .hud-renaissance .vitals { background: rgb(9 19 17 / 86%); backdrop-filter: none; border-left: 2px solid var(--tide-line-strong); }
+.tide-ui .hud-renaissance .vital>div { background: #101c19; }
+.tide-ui .hud-renaissance .vital>div>i { opacity: .46; }
+.tide-ui .hud-renaissance .vital>div>span { font-size: 10px; color: var(--tide-text); text-shadow: 0 1px 3px #000; }
+.tide-ui .hud-renaissance .vital b { font-size: 18px; font-variant-numeric: tabular-nums; color: #fff; }
+.tide-ui .hud-renaissance .vital.critical>div { outline: 1px solid var(--tide-danger); }
+.tide-ui .hud-renaissance .status-pill { color: var(--tide-text); }
+.tide-ui .inventory-renaissance { background: linear-gradient(140deg,#091310f5,#14231ff2 55%,#091310f5); backdrop-filter: none; }
+.tide-ui .inventory-renaissance .inventory-layout { top: clamp(70px,12vh,106px); bottom: 20px; left: 3%; right: 3%; gap: clamp(10px,1.3vw,24px); grid-template-columns: minmax(180px,.8fr) minmax(330px,1.45fr) minmax(270px,1.1fr); align-items: start; overflow: auto; }
+.tide-ui .inventory-renaissance :is(.survivor-panel,.inventory-main,.crafting-panel) { min-width: 0; min-height: 0; height: auto; max-height: 100%; padding: clamp(12px,1.4vw,22px); overflow-y: auto; overscroll-behavior: contain; background: var(--tide-surface); border: 1px solid var(--tide-line-strong); box-shadow: none; }
+.tide-ui .inventory-renaissance .survivor-panel { display: flex; border-top: 2px solid var(--tide-sea); }
+.tide-ui .inventory-renaissance .inventory-main { border-top: 2px solid var(--tide-copper); }
+.tide-ui .inventory-renaissance .crafting-panel { border-top: 2px solid var(--tide-sea); }
+.tide-ui .inventory-renaissance .section-heading h2 { font-size: clamp(23px,2.4vw,32px); }
+.tide-ui .inventory-renaissance :is(.slot-usage,.quickbelt-heading>span,.inventory-instructions) { color: var(--tide-text-soft); font-size: 11px; }
+.tide-ui .inventory-renaissance .inventory-grid { grid-template-columns: repeat(6,minmax(0,1fr)); gap: 6px; }
+.tide-ui .inventory-renaissance .item-slot { background: #0b1714; border-color: var(--tide-line-strong); }
+.tide-ui .inventory-renaissance .item-slot.occupied { background: linear-gradient(145deg,#263a32,#0e1b17); }
+.tide-ui .inventory-renaissance .item-slot.selected { border: 2px solid var(--tide-copper); background: #3a3025; }
+.tide-ui .inventory-renaissance .item-slot.drag-over { border: 2px solid var(--tide-sea); background: #304941; }
+.tide-ui :is(.hud-renaissance,.inventory-renaissance) .slot-key { color: var(--tide-text-soft); font-size: 11px; }
+.tide-ui :is(.hud-renaissance,.inventory-renaissance) .stack-count { font-size: 14px; color: #fff; background: #091310b0; padding: 1px 3px; bottom: 7px; }
+.tide-ui :is(.hud-renaissance,.inventory-renaissance) .slot-condition { height: 3px; }
+.tide-ui .inventory-renaissance .survivor-figure { height: clamp(140px,26vh,270px); min-height: 0; margin-inline: 0; }
+.tide-ui .inventory-renaissance .equipment-readout-title { color: var(--tide-text); font-size: 12px; }
+.tide-ui .inventory-renaissance .equipment-slot { grid-template-rows: auto minmax(28px,auto) auto; gap: 4px; padding: 7px; }
+.tide-ui .inventory-renaissance .equipment-slot small { font-size: 10px; color: var(--tide-text-soft); }
+.tide-ui .inventory-renaissance .equipment-slot b { font-size: 12px; white-space: normal; overflow-wrap: anywhere; }
+.tide-ui .equipment-condition { grid-column: 1/-1; height: 3px; background: #674137; }
+.tide-ui .equipment-condition i { display: block; height: 100%; background: var(--tide-success); }
+.tide-ui .inventory-renaissance .craft-tabs { flex-wrap: wrap; gap: 6px; }
+.tide-ui .inventory-renaissance .craft-tabs button { padding: 8px; min-height: 36px; border: 1px solid var(--tide-line); font-size: 11px; }
+.tide-ui .inventory-renaissance .craft-tabs button.active { border-color: var(--tide-sea); background: #83b9b21a; }
+.tide-ui .inventory-renaissance .recipe-grid { grid-template-columns: repeat(auto-fill,minmax(72px,1fr)); }
+.tide-ui .inventory-renaissance .recipe-item>span { font-size: 12px; color: var(--tide-text-soft); }
+.tide-ui .inventory-renaissance .recipe-item.selected { border-color: var(--tide-copper); background: #3a3025; }
+.tide-ui .inventory-renaissance .recipe-item.locked { opacity: .8; }
+.tide-ui .inventory-renaissance :is(.craft-button,.item-actions button) { min-height: 40px; }
+.tide-ui .inventory-renaissance .ingredient.missing b { color: var(--tide-danger); }
+@media (max-width: 1050px) {
+  .tide-ui .inventory-renaissance .inventory-layout { grid-template-columns: minmax(0,1fr) minmax(0,1fr); align-content: start; }
+  .tide-ui .inventory-renaissance .survivor-panel { grid-column: 1/-1; display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); height: auto; max-height: none; }
+  .tide-ui .inventory-renaissance .survivor-figure { display: none; }
+  .tide-ui .inventory-renaissance .equipment-readout { grid-column: 1/-1; }
+  .tide-ui .inventory-renaissance .crafting-panel { grid-column: auto; }
+  .tide-ui .inventory-renaissance :is(.inventory-main,.crafting-panel) { max-height: none; overflow: visible; }
+}
+@media (max-width: 700px) {
+  .tide-ui .inventory-renaissance .inventory-layout { grid-template-columns: minmax(0,1fr); top: 90px; bottom: 12px; }
+  .tide-ui .inventory-renaissance .crafting-panel { grid-column: 1; }
+  .tide-ui .hud-renaissance .hotbar-wrap { width: min(300px,78vw); }
+  .tide-ui .hud-renaissance .vital>div>span { font-size: 9px; }
+}
+@media (prefers-reduced-motion: reduce) { .tide-ui .hud-renaissance .vital.critical>div { animation: none; } }
