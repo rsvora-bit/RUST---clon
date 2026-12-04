@@ -37,3 +37,17 @@ For SSH remotes use git@github.com:rsvora-bit/Tideland.git instead. Do not force
 5. For a release defect create a new patch version, never modify an existing tag. Document rollback options without erasing any previous release.
 
 Reference: https://docs.github.com/en/repositories/creating-and-managing-repositories/renaming-a-repository
+
+## Checkpoint 10 — release candidate gate
+
+The read-only archive verifier (`node scripts/verify-version-archive.mjs site`) now runs automatically at the end of archive assembly. It checks every local semantic release tag against the manifest, verifies the exact resolved commit, archive links, entry module files, and placement of the original tag-specific save prefix before the module. It does not execute historical games or prove that every storage operation is isolated.
+
+The fixture regression (`node --test scripts/verify-version-archive.test.mjs`) passed locally on Node 22.16.0 with two temporary tags, including negative cases for missing snapshots, wrong commit IDs, missing save prefix and absent module asset. Both tested script blob hashes matched GitHub. No actual project tags were modified. The development CI now captures `git ls-remote --tags --refs origin` as a read-only artifact; compare it with prior inventories before tagging. A full historical archive build and actual browser checks are still required.
+
+### v0.15.0 release candidate checklist
+- [ ] Green current-head TypeScript build and full unit suite, World QA and Save QA.
+- [ ] Integrate PRs #22 → #21 → #20 with preserved ancestry; confirm Foundation head and rerun CI.
+- [ ] Review actual gameplay, inventory, terrain and wet-weather screenshots; run matching hardware FPS/frame-time measurements and verify existing saves in a separate test profile.
+- [ ] Confirm remote tag inventory and all archived game URLs after the rename. Verify the archive builder against the full set of actual tags without publishing a development candidate.
+- [ ] Prepare consistent package/version constants, changelog and release notes; validate that final release commit before creating a tag.
+- [ ] Owner approval required before changing main, creating a release tag, or deploying Pages. Keep all existing tags/releases/branches.
