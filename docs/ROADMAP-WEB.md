@@ -27,7 +27,10 @@ Decision (2026-12-04): continue the existing browser game on TypeScript, Three.j
 - [x] Checkpoint 05: implement HUD/inventory/crafting visual changes, equipment durability display and independent hotbar readout with three unit regressions.
 - [x] Extend browser QA with real inventory screenshot and slot-count assertions; runtime verification pending.
 - [x] Audit current procedural PBR material families; see PBR-MATERIAL-AUDIT.md. No texture replacement yet.
-- [ ] Integrate checkpoint 05 from dev/renaissance-hud once previous and new CI have finished.
+- [ ] Integrate checkpoint 05 from dev/renaissance-hud once browser QA is successful; 605/605 unit tests (61 files) and build passed on run 47422711644.
+- [x] Checkpoint 06: review five actual checkpoint 04 screenshots; compact short-height menu and retain storm HUD assertion with longer software-renderer timeout. Run 47421535724 failed at wetness timeout after earlier menu/save/LOD assertions passed.
+- [x] Implement first revision 6 periodic rock/soil material pilot and five unit regressions on dev/renaissance-pbr; CI and matched visual/performance review pending.
+- [ ] Integrate material pilot only after HUD and browser verification.
 - [ ] Record baseline FPS, p95 frame time, draw calls, triangles and startup time for matched seed/quality/hardware.
 - [ ] Confirm old save layouts and five slots remain intact before releasing.
 
