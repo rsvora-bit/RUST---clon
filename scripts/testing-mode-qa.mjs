@@ -10,6 +10,8 @@ page.setDefaultTimeout(45000);page.on('pageerror',error=>errors.push(error.messa
 const check=(name,value)=>{assert.ok(value,name);console.log('PASS',name);};
 const clickControl=async selector=>{const result=await page.evaluate(selector=>{const element=document.querySelector(selector);if(!(element instanceof HTMLElement))return {hit:false,top:'missing'};element.scrollIntoView({block:'center',inline:'nearest'});const rect=element.getBoundingClientRect(),x=rect.x+rect.width/2,y=rect.y+rect.height/2,top=document.elementFromPoint(x,y);return top===element?{hit:true,x,y}:{hit:false,top:top?.outerHTML.slice(0,140)??'outside viewport'};},selector);assert.ok(result.hit,`${selector} is not the top hit target after scrolling: ${result.top}`);await page.mouse.click(result.x,result.y);};
 const screenshotDir=process.env.TIDELAND_QA_SCREENSHOT_DIR;
+const scope=process.env.TIDELAND_QA_SCOPE||'full';
+assert.ok(['full','world','save'].includes(scope),`Unknown QA scope: ${scope}`);
 const capture=async name=>{if(!screenshotDir)return;await mkdir(screenshotDir,{recursive:true});await page.screenshot({path:`${screenshotDir}/${name}.png`,animations:'disabled',timeout:60000});};
 try{
   await page.goto(url,{waitUntil:'domcontentloaded'});
@@ -36,6 +38,7 @@ try{
   await page.locator('.menu-renaissance [data-action="manageSaves"]').click();
   check('direct save management opens all five slots without creation controls',await page.locator('.save-browser .save-slot-card').count()===5&&await page.locator('.save-browser [data-save-action="new"]').count()===0);
   await page.locator('[data-action="saveBrowserClose"]').click();
+  if(scope!=='save'){
   const savesBefore=await page.evaluate(()=>JSON.stringify(Object.fromEntries(Object.entries(localStorage).sort())));
   await page.keyboard.press('F3');
   const groups=await page.locator('.testing-control-group').evaluateAll(nodes=>nodes.map(node=>({id:node.getAttribute('data-testing-group'),title:node.querySelector('h4')?.textContent,actions:[...node.querySelectorAll('[data-test-action]')].map(button=>button.getAttribute('data-test-action'))})));
@@ -85,10 +88,14 @@ try{
   const saveResult=await page.evaluate(()=>window.__TIDELAND.save()),savesAfter=await page.evaluate(()=>JSON.stringify(Object.fromEntries(Object.entries(localStorage).sort())));
   check('save attempt is rejected and existing browser saves stay byte-for-byte unchanged',saveResult===false&&savesAfter===savesBefore);
   await clickControl('[data-dev="testing"]');check('disabling mode keeps session save lock',await page.locator('[data-testing-status]').innerText()==='SAVES LOCKED'&&await page.evaluate(()=>window.__TIDELAND.save())===false);
+  }
+  if(scope!=='world'){
   // Exercise an actual normal save slot, not only the isolated test world
   // (whose null active slot previously hid the beforeunload bypass).
-  await page.reload();await page.waitForFunction(()=>window.__TIDELAND,undefined,{timeout:360000});
-  await page.locator('.loading-screen').waitFor({state:'hidden',timeout:360000});
+  if(scope==='full'){
+    await page.reload();await page.waitForFunction(()=>window.__TIDELAND,undefined,{timeout:360000});
+    await page.locator('.loading-screen').waitFor({state:'hidden',timeout:360000});
+  }
   await page.locator('#world-seed').fill('731942');
   await page.locator('[data-action="new"]').click();
   await page.locator('[data-save-action="new"][data-save-slot="1"]').click();
@@ -132,5 +139,6 @@ try{
   const replacement=JSON.parse(Object.values(JSON.parse(await readSlots()))[0]);
   check('successful new world atomically replaces the selected slot',replacement.state.seed===newSeed);
 
+  }
   assert.equal(errors.length,0,`browser console/page errors:\n${errors.join('\n')}`);console.log('PASS no browser console or page errors');
 } catch(error){console.error('BROWSER QA ERRORS',errors);throw error;} finally {await browser.close();}
