@@ -59,9 +59,10 @@ try{
   await page.waitForFunction(()=>window.__TIDELAND.getScreen()==='playing',{timeout:180000});
   const readSlots=()=>page.evaluate(()=>JSON.stringify(Object.fromEntries(Object.entries(localStorage).filter(([key])=>key.includes(':slot:')).sort())));
   const initialSlots=await readSlots();
-  await page.evaluate(()=>window.dispatchEvent(new Event('beforeunload')));
+  check('new world is saved immediately after successful creation',Object.keys(JSON.parse(initialSlots)).length===1);
+  await page.evaluate(()=>{window.__TIDELAND.setCapturePaused(true);window.__TIDELAND.sim().state.player.stats.health=87;window.dispatchEvent(new Event('beforeunload'));});
   const normalSave=await readSlots();
-  check('normal session unload writes a real save slot',normalSave!==initialSlots&&Object.keys(JSON.parse(normalSave)).length===1);
+  check('normal session unload writes updated player state',normalSave!==initialSlots&&JSON.parse(Object.values(JSON.parse(normalSave))[0]).state.player.stats.health===87);
   await page.evaluate(()=>{window.__TIDELAND.dev('testing');window.__TIDELAND.sim().state.player.stats.health=42;window.dispatchEvent(new Event('beforeunload'));});
   check('unload cannot overwrite a normal save after enabling Testing Mode',await readSlots()===normalSave);
   await page.evaluate(()=>{window.__TIDELAND.dev('testing');window.__TIDELAND.sim().state.player.stats.health=37;window.dispatchEvent(new Event('beforeunload'));});
@@ -69,5 +70,22 @@ try{
   await page.reload();await page.waitForFunction(()=>window.__TIDELAND,{timeout:180000});
   await page.locator('.loading-screen').waitFor({state:'hidden',timeout:180000});
   check('original normal save survives real page reload',await readSlots()===normalSave);
+  // A confirmed overwrite must keep the original snapshot until the new
+  // world has actually finished loading and can be saved successfully.
+  await page.locator('[data-action="new"]').click();
+  const oldSeed=JSON.parse(Object.values(JSON.parse(normalSave))[0]).state.seed;
+  const newSeed=oldSeed===731942?731943:731942;
+  await page.locator('#world-seed').fill(String(newSeed));
+  await page.locator('[data-save-action="new"][data-save-slot="1"]').click();
+  await page.locator('.new-game-confirm:not([hidden])').waitFor();
+  const duringLoad=await page.evaluate(()=>{
+    document.querySelector('.new-game-confirm [data-action="confirmNew"]').click();
+    return JSON.stringify(Object.fromEntries(Object.entries(localStorage).filter(([key])=>key.includes(':slot:')).sort()));
+  });
+  check('confirming overwrite does not delete the previous save during loading',duringLoad===normalSave);
+  await page.waitForFunction(()=>window.__TIDELAND.getScreen()==='playing',{timeout:180000});
+  const replacement=JSON.parse(Object.values(JSON.parse(await readSlots()))[0]);
+  check('successful new world atomically replaces the selected slot',replacement.state.seed===newSeed);
+
   assert.equal(errors.length,0,`browser console/page errors:\n${errors.join('\n')}`);console.log('PASS no browser console or page errors');
 } catch(error){console.error('BROWSER QA ERRORS',errors);throw error;} finally {await browser.close();}
