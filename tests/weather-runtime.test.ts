@@ -12,7 +12,7 @@ function harness(coastal=true){
   const w=ensureProgression(state).weather;
   Object.assign(w,{kind:'storm',remaining:300,blend:0,rain:0,storm:0,mist:0});
   const sun=new THREE.DirectionalLight(0xffffff,3),fill=new THREE.HemisphereLight(0xffffff,0x444444,1.5);
-  const a={usesCoastalLighting:coastal,daylightAmount:1,sun,fill,fog:new THREE.FogExp2(),setMist:()=>{},
+  const a={usesCoastalLighting:coastal,daylightAmount:1,sun,fill,fog:new THREE.FogExp2(0x89989a,.001),setMist:()=>{},
     sky:{material:{uniforms:{lightning:{value:0},weather:{value:0},storm:{value:0}}}},
     ocean:{material:{uniforms:{weather:{value:0}}}}};
   const p=new THREE.Vector3(0,2,0);
