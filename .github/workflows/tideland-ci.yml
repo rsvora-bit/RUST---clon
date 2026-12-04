@@ -37,3 +37,37 @@ jobs:
 
       - name: Production build
         run: npm run build
+
+  browser-save-qa:
+    # Keep software WebGL tests off release deployment; hardware FPS is measured separately.
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/heads/dev/')
+    needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - name: Run save and Testing Mode browser QA against production bundle
+        env:
+          TIDELAND_QA_URL: http://127.0.0.1:4173/
+          TIDELAND_QA_ANGLE: swiftshader
+          TIDELAND_QA_SCREENSHOTS: '0'
+        run: |
+          npm run preview -- --port 4173 --strictPort > /tmp/tideland-preview.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do
+            if curl -fsS "$TIDELAND_QA_URL" >/dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS "$TIDELAND_QA_URL" >/dev/null
+          npm run test:testing-mode
+      - name: Preview server log
+        if: always()
+        run: cat /tmp/tideland-preview.log || true
