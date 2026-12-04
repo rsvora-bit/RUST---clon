@@ -15,7 +15,11 @@ Decision (2026-12-04): continue the existing browser game on TypeScript, Three.j
 - [x] Verify npm ci, QA script syntax, npm test (594/594, 58 files) and npm run build on integrated commit 7f48484c764dc668280e6436af0828cab921bf91 (GitHub Actions run 47414545024, success).
 - [ ] Execute integrated browser QA and record results.
 - [ ] Audit failed world transitions, resource disposal and simulation/render boundaries.
-- [ ] Extract narrowly scoped lifecycle responsibilities from GameApp only with regression coverage.
+- [x] Extract frame scheduling into FrameLoop, with four regression tests for mode switches, stale callbacks and shutdown (new CI results pending).
+- [x] Wire Linux Chromium/SwiftShader save lifecycle browser QA into development CI; full run pending.
+- [x] Start README Renaissance landing page and document UI/art direction in DESIGN-RENAISSANCE.md.
+- [x] Apply first responsive loading-screen typography/progress improvements, retaining real pipeline and save format (visual QA pending).
+- [ ] Continue narrowly scoped GameApp extraction after validation.
 - [ ] Record baseline FPS, p95 frame time, draw calls, triangles and startup time for matched seed/quality/hardware.
 - [ ] Confirm old save layouts and five slots remain intact before releasing.
 
