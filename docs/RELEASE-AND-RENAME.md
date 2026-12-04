@@ -1,0 +1,39 @@
+# Tideland repository migration and release preservation
+
+## Verified state (2026-12-04)
+
+The repository was renamed from rsvora-bit/RUST---clon to rsvora-bit/Tideland before checkpoint 09. Both repository lookups resolve to the same GitHub repository ID 1268686154. The existing draft PR #22 and main baseline 52a2bbcb49cd0a8bfdf1785637f525fd1b583e22 remain accessible. No branch or tag is deleted, moved or created by this checkpoint. The connector does not expose a complete tag listing or repository administration mutation; verify the inventory independently with Git.
+
+## Local clones
+
+From the existing Tideland checkout (do not clone over an existing working tree):
+
+```sh
+git remote -v
+git remote set-url origin https://github.com/rsvora-bit/Tideland.git
+git fetch origin --tags
+git status
+git ls-remote --tags origin
+```
+
+For SSH remotes use git@github.com:rsvora-bit/Tideland.git instead. Do not force-fetch or force-push tags. Before future releases, retain a sorted tag/ref inventory and compare each existing tag SHA against the previous recorded list. GitHub redirects the old repository URL, not the Pages project URL; do not reuse the old repository name.
+
+## Public site and saved worlds
+
+- Expected current Pages URL: https://rsvora-bit.github.io/Tideland/
+- Archive: https://rsvora-bit.github.io/Tideland/versions/
+- Release metadata: https://rsvora-bit.github.io/Tideland/versions/manifest.json (available only after the new archive builder is deployed).
+- Existing vite.config.ts uses base './'; no hardcoded asset prefix change is necessary for current builds. Test each historical tag build independently because its own Vite configuration applies.
+- The archive builder rebuilds each immutable vX.Y.Z tag in a detached worktree and injects its existing tag-specific localStorage prefix. Preserve these prefixes and live save keys. With both project paths on the same HTTPS origin, localStorage is origin-scoped rather than path-scoped, so a path-only rename should retain saved data in the same browser profile. Confirm actual slots and archived save isolation; do not clear browser data or change origin/protocol.
+- Current README links and archive release navigation are updated only in development. Old release notes and tag source snapshots remain historical records. Old external Pages links may need manual correction; the old Pages path is not automatically redirected.
+- Once Foundation is fully validated and the owner approves a release, run the existing Pages workflow from main, check site status, asset requests, current game and every archived version. If needed, a manual workflow run from main can rebuild the existing production release, not the development candidate. Do not trigger deployment as part of this checkpoint.
+
+## Immutable releases
+
+1. Keep all existing vX.Y.Z tags, releases and commits. Never retag, force-push, or delete historical refs.
+2. Develop and validate on dev; a checkpoint is not a release. Complete unit tests, TypeScript build, World QA, Save QA, visual review and matched hardware performance checks.
+3. Only after owner approval, integrate the validated candidate into main, update version constants, package versions, CHANGELOG and release notes consistently, then create a new annotated semantic-version tag pointing to the exact validated release commit. Confirm tag does not exist before creation.
+4. Publish release metadata with screenshots and actual test results. Build the site and archive from all tags. Compare the generated manifest against the remote tag inventory, confirm each tag resolves to the same commit, and smoke-test each archived URL.
+5. For a release defect create a new patch version, never modify an existing tag. Document rollback options without erasing any previous release.
+
+Reference: https://docs.github.com/en/repositories/creating-and-managing-repositories/renaming-a-repository
