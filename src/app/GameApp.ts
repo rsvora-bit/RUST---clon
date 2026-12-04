@@ -88,7 +88,9 @@ export class GameApp {
     this.input.onLockChange=locked=>{if(!locked){this.leftDown=false;if(this.screen==='playing'&&!this.loading)this.setScreen('pause');}};
     window.addEventListener('mouseup',()=>{this.leftDown=false;this.releaseBow();});window.addEventListener('resize',()=>this.resize());document.addEventListener('visibilitychange',()=>{if(document.hidden&&this.screen==='playing')this.setScreen('pause');});
     canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();this.setScreen('pause');this.ui.notify('Graphics context interrupted. Restoring…');});canvas.addEventListener('webglcontextrestored',()=>{this.applySettings(this.settings);this.ui.notify('Graphics restored. Resume when ready.');});
-    window.addEventListener('beforeunload',()=>{if(this.activeWorld&&this.activeSaveSlot!==null)saveGame(this.simulation.state,this.activeSaveSlot);});
+    // Unload must respect the same sticky Testing Mode lock as manual saves.
+    // During a world transition, the simulation may already belong to another slot.
+    window.addEventListener('beforeunload',()=>{if(!this.loading&&!this.testingSessionDirty&&this.activeWorld&&this.activeSaveSlot!==null)saveGame(this.simulation.state,this.activeSaveSlot);});
     this.ui.setSettings(this.settings);this.refreshSaveSlots();this.ui.setLoading(true);this.projection.setBaseFov(this.settings.fov);this.resize();
   }
   async init(){this.ui.setLoading(true);await this.loadingStage(3,'Bootstrapping renderer','Creating the WebGL pipeline and interface');await this.loadingStage(8,'Starting physics engine','Loading Rapier and preparing collision workers');await initPhysics();await this.loadingStage(13,'Preparing preview island','Generating a ready-to-play world behind the main menu');await this.makeWorld(WORLD.SEED);await this.warmUpWorld();this.activeWorld=false;this.ui.setLoading(false);this.setScreen('menu');this.installDevAPI();this.loopStarted=true;this.configureFrameLoop();}
