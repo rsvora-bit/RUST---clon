@@ -58,6 +58,7 @@ jobs:
           TIDELAND_QA_URL: http://127.0.0.1:4173/
           TIDELAND_QA_ANGLE: swiftshader
           TIDELAND_QA_SCREENSHOTS: '0'
+          TIDELAND_QA_SCREENSHOT_DIR: test-results/renaissance
         run: |
           npm run preview -- --port 4173 --strictPort > /tmp/tideland-preview.log 2>&1 &
           server=$!
@@ -71,3 +72,11 @@ jobs:
       - name: Preview server log
         if: always()
         run: cat /tmp/tideland-preview.log || true
+      - name: Upload real browser screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tideland-renaissance-browser-qa
+          path: test-results/renaissance/*.png
+          if-no-files-found: warn
+          retention-days: 14
