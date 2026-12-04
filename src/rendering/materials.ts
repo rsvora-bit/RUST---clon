@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {rockSurfaceMaps} from '../world/materials';
 export interface WeatherWetnessUniform{value:number}
 /** Subtle vertex sway shared by instanced foliage and grass batches. */
 export function addInstanceWindResponse(material:THREE.Material,time:{value:number},strength:{value:number},heightScale:number,amplitude:number):void{
@@ -37,6 +38,28 @@ export function woodSurfaceMaps(seed=4108,size=128):WoodSurfaceMaps{
   const make=(data:Uint8Array)=>{const map=new THREE.DataTexture(data,size,size,THREE.RGBAFormat);map.colorSpace=THREE.NoColorSpace;map.wrapS=map.wrapT=THREE.RepeatWrapping;map.repeat.set(2,1);map.anisotropy=4;map.needsUpdate=true;return map;};
   return{roughness:make(roughData),normal:make(normalData)};
 }
+export function treeBarkMaterial(map:THREE.Texture,maps:WoodSurfaceMaps,vertexColors=false):THREE.MeshStandardMaterial{
+  const material=new THREE.MeshStandardMaterial({map,color:0xb6b4a4,roughness:.97,roughnessMap:maps.roughness,normalMap:maps.normal,normalScale:new THREE.Vector2(.12,.12),vertexColors});
+  material.userData.textures=[map,maps.normal,maps.roughness];return material;
+}
+export interface FabricSurfaceMaps{color:THREE.DataTexture;roughness:THREE.DataTexture;normal:THREE.DataTexture}
+export function fabricSurfaceMaps(seed=923,size=128):FabricSurfaceMaps{
+  let state=seed>>>0;const rand=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296;};
+  const patches=Array.from({length:18},()=>({x:rand()*size,y:rand()*size,radius:size*(.035+rand()*.12),amount:rand()*.13})),colorData=new Uint8Array(size*size*4),normalData=new Uint8Array(size*size*4),roughData=new Uint8Array(size*size*4),tau=Math.PI*2;
+  for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+    const offset=(y*size+x)*4,warpX=Math.sin(tau*x/4),warpY=Math.sin(tau*y/4),cross=(Math.pow(Math.abs(warpX),5)+Math.pow(Math.abs(warpY),5))*.5;
+    let dirt=0;for(const patch of patches){const dx=Math.min(Math.abs(x-patch.x),size-Math.abs(x-patch.x)),dy=Math.min(Math.abs(y-patch.y),size-Math.abs(y-patch.y)),distance=Math.hypot(dx,dy)/patch.radius;dirt=Math.max(dirt,patch.amount*(1-THREE.MathUtils.smoothstep(distance,.58,1.25)));}
+    const dye=THREE.MathUtils.clamp(.91+cross*.075-dirt, .68,1);for(let c=0;c<3;c++)colorData[offset+c]=Math.round(dye*255);colorData[offset+3]=255;
+    const nx=-Math.cos(tau*x/4)*.035,ny=-Math.cos(tau*y/4)*.035,length=Math.hypot(nx,ny,1);normalData[offset]=Math.round((nx/length*.5+.5)*255);normalData[offset+1]=Math.round((ny/length*.5+.5)*255);normalData[offset+2]=Math.round((1/length*.5+.5)*255);normalData[offset+3]=255;
+    const rough=Math.round(THREE.MathUtils.clamp(.88+cross*.035+dirt*.24,.84,.99)*255);roughData[offset]=roughData[offset+1]=roughData[offset+2]=rough;roughData[offset+3]=255;
+  }
+  const make=(data:Uint8Array,colorSpace:THREE.ColorSpace)=>{const texture=new THREE.DataTexture(data,size,size,THREE.RGBAFormat);texture.colorSpace=colorSpace;texture.wrapS=texture.wrapT=THREE.RepeatWrapping;texture.anisotropy=4;texture.needsUpdate=true;return texture;};
+  return{color:make(colorData,THREE.SRGBColorSpace),roughness:make(roughData,THREE.NoColorSpace),normal:make(normalData,THREE.NoColorSpace)};
+}
+export function fabricMaterial(color:THREE.ColorRepresentation,seed:number,side:THREE.Side=THREE.FrontSide):THREE.MeshStandardMaterial{
+  const maps=fabricSurfaceMaps(seed),material=new THREE.MeshStandardMaterial({color,map:maps.color,roughness:.96,roughnessMap:maps.roughness,normalMap:maps.normal,normalScale:new THREE.Vector2(.10,.10),side});
+  material.userData.textures=[maps.color,maps.roughness,maps.normal];return material;
+}
 export interface MetalSurfaceMaps{color:THREE.DataTexture;roughness:THREE.DataTexture;normal:THREE.DataTexture}
 /** Fine brushed grain, random tool scratches and roughness breakup for shared salvage metal. */
 export function metalSurfaceMaps(seed=5823,size=128):MetalSurfaceMaps{
@@ -56,13 +79,38 @@ export function metalSurfaceMaps(seed=5823,size=128):MetalSurfaceMaps{
 export function metalMaterial(color:number,roughness:number,metalness:number,seed:number):THREE.MeshStandardMaterial{
   const maps=metalSurfaceMaps(seed),material=new THREE.MeshStandardMaterial({color,map:maps.color,roughness,metalness,roughnessMap:maps.roughness,normalMap:maps.normal,normalScale:new THREE.Vector2(.085,.085)});material.userData.textures=[maps.color,maps.roughness,maps.normal];return material;
 }
+export type AuthoredSurfaceFamily='weathered-wood'|'oxidized-metal'|'painted-metal'|'salvage-metal';
+export function authoredSurfaceFamilyForName(name:string):AuthoredSurfaceFamily|undefined{
+  const normalized=name.toLowerCase();
+  if(normalized.includes('wood')||normalized.includes('timber')||normalized.includes('grain'))return 'weathered-wood';
+  if(normalized.includes('rust')||normalized.includes('corrod')||normalized.includes('corros')||normalized.includes('oxid'))return 'oxidized-metal';
+  if(normalized.includes('enamel')||normalized.includes('paint'))return 'painted-metal';
+  if(normalized.includes('steel')||normalized.includes('iron')||normalized.includes('metal'))return 'salvage-metal';
+  return undefined;
+}
+/** Reuse a shared Tideland PBR texture family while retaining an authored GLB material's palette and metal response. */
+export function materialWithSurfaceFamily(source:THREE.Material,family:THREE.MeshStandardMaterial,familyName:string):THREE.MeshStandardMaterial{
+  const material=family.clone();
+  // Three.Material.copy JSON-clones userData, which turns Texture entries into
+  // plain metadata objects. Restore the live shared map references before the
+  // environment's ownership/disposal bookkeeping sees this material.
+  material.userData.textures=['map','normalMap','roughnessMap','metalnessMap','bumpMap','alphaMap','aoMap','emissiveMap','lightMap','displacementMap']
+    .map(key=>(material as unknown as Record<string,unknown>)[key])
+    .filter((value):value is THREE.Texture=>value instanceof THREE.Texture);
+  if(source instanceof THREE.MeshStandardMaterial){
+    material.color.copy(source.color);material.roughness=Math.max(family.roughness,source.roughness);material.metalness=source.metalness;
+    material.side=source.side;material.vertexColors=source.vertexColors;material.transparent=source.transparent;material.opacity=source.opacity;material.alphaTest=source.alphaTest;
+  }
+  material.name=`${source.name||'Authored surface'} · Tideland ${familyName}`;material.userData.tidelandSurfaceFamily=familyName;
+  return material;
+}
 export function disposeMaterialTextures(material:THREE.Material):void{
   const record=material as THREE.MeshStandardMaterial,textures=new Set<THREE.Texture>();
   for(const key of ['map','normalMap','roughnessMap','metalnessMap','bumpMap','alphaMap','aoMap','emissiveMap','lightMap','displacementMap'] as const){const value=record[key];if(value)textures.add(value);}
   if(Array.isArray(material.userData.textures))for(const value of material.userData.textures)if(value instanceof THREE.Texture)textures.add(value);
   material.dispose();for(const texture of textures)texture.dispose();
 }
-export function addWeatherSurfaceResponse(material:THREE.MeshStandardMaterial,wetness:WeatherWetnessUniform,strength=.72,minRoughness=.46){
+export function addWeatherSurfaceResponse(material:THREE.Material,wetness:WeatherWetnessUniform,strength=.72,minRoughness=.46){
   if(material.userData.tidelandWeatherResponse)return;
   const previousCompile=material.onBeforeCompile,previousCacheKey=material.customProgramCacheKey;
   material.onBeforeCompile=function(shader,renderer){
@@ -71,7 +119,7 @@ export function addWeatherSurfaceResponse(material:THREE.MeshStandardMaterial,we
     shader.uniforms.tidelandWeatherWetness=wetness;
     shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nuniform float tidelandWeatherWetness;');
     shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>\nfloat tidelandWet=clamp(tidelandWeatherWetness*${strength.toFixed(3)},0.0,1.0);diffuseColor.rgb*=1.0-tidelandWet*.105;`);
-    shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,max(${minRoughness.toFixed(3)},roughnessFactor*.76),tidelandWet*.72);`);
+    if(shader.fragmentShader.includes('#include <roughnessmap_fragment>'))shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,max(${minRoughness.toFixed(3)},roughnessFactor*.76),tidelandWet*.72);`);
   };
   material.customProgramCacheKey=()=>`${previousCacheKey.call(material)}|tideland-weather-response-v1-${strength.toFixed(3)}-${minRoughness.toFixed(3)}`;
   material.userData.tidelandWeatherResponse=true;material.userData.tidelandWeatherWetness=wetness;material.needsUpdate=true;
@@ -90,6 +138,6 @@ export function stoneMaterial(){
   const canvas=document.createElement('canvas');canvas.width=canvas.height=256;const c=canvas.getContext('2d')!;let n=356;const rand=()=>{n=(n*1664525+1013904223)>>>0;return n/4294967296;};
   c.fillStyle='#8a887e';c.fillRect(0,0,256,256);
   for(let i=0;i<15000;i++){const v=Math.floor(80+rand()*110);c.fillStyle=`rgba(${v},${v-2},${v-8},${.08+rand()*.18})`;c.fillRect(rand()*256,rand()*256,rand()*9+1,rand()*7+1);}
-  const t=new THREE.CanvasTexture(canvas);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;
-  return new THREE.MeshStandardMaterial({color:'#b2ad98',map:t,roughness:1,bumpMap:t,bumpScale:.13});
+  const t=new THREE.CanvasTexture(canvas);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;const detail=rockSurfaceMaps(356,128),material=new THREE.MeshStandardMaterial({color:'#b2ad98',map:t,roughness:.94,roughnessMap:detail.roughness,normalMap:detail.normal,normalScale:new THREE.Vector2(.11,.11)});
+  material.userData.textures=[t,detail.roughness,detail.normal];return material;
 }

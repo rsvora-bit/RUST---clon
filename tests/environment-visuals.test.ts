@@ -1,6 +1,6 @@
 import {describe,expect,it} from 'vitest';
 import * as THREE from 'three';
-import {fernGeometry,forestShrubGeometry,twigGeometry,fallenLogGeometry,seaweedGeometry,reedGeometry,marshPoolGeometry} from '../src/world/models';
+import {fernGeometry,forestShrubGeometry,twigGeometry,fallenLogGeometry,seaweedGeometry,reedGeometry,marshPoolGeometry,surfaceAlignedQuaternion,terrainContactOffset} from '../src/world/models';
 import {Atmosphere} from '../src/world/atmosphere';
 import {naturalWeatherKind,Weather,rainStreakLength,stormLightningRoll,WEATHER} from '../src/survival/Weather';
 import {mountainLayer} from '../src/world/horizon';
@@ -56,6 +56,12 @@ describe('environment visual building blocks',()=>{
     }finally{log.dispose();}
   });
 
+  it('seats tilted fallen logs against the sampled curved terrain instead of using a fixed lift',()=>{
+    const log=fallenLogGeometry(),heightAt=(x:number,z:number)=>1.7+Math.sin(x*.17)*.34+Math.cos(z*.21)*.22,position=new THREE.Vector3(8,heightAt(8,-5),-5),gradeX=(heightAt(9.5,-5)-heightAt(6.5,-5))/3,gradeZ=(heightAt(8,-3.5)-heightAt(8,-6.5))/3,normal=new THREE.Vector3(-gradeX,1,-gradeZ).normalize(),transform=new THREE.Matrix4().compose(position,surfaceAlignedQuaternion(normal,1.23),new THREE.Vector3(.86,.86,.86));
+    try{const correction=terrainContactOffset(log,transform,heightAt,.025),elements=transform.elements;transform.setPosition(elements[12]!,elements[13]!+correction,elements[14]!);const vertices=log.getAttribute('position'),point=new THREE.Vector3();let clearance=Infinity;for(let i=0;i<vertices.count;i++){point.fromBufferAttribute(vertices,i).applyMatrix4(transform);clearance=Math.min(clearance,point.y-heightAt(point.x,point.z));}expect(clearance).toBeCloseTo(.025,4);}
+    finally{log.dispose();}
+  });
+
   it('builds a deterministic shallow marsh bowl with a silty vertex-color edge',()=>{
     const a=marshPoolGeometry(88217),b=marshPoolGeometry(88217),other=marshPoolGeometry(88218);
     try{
@@ -91,6 +97,7 @@ describe('environment visual building blocks',()=>{
       expect(peakCounts.some(count=>count>=3)).toBe(true);
       const steepestRidgeStep=Math.max(...ridges.flatMap(profile=>profile.slice(1).map((height,index)=>Math.abs(height-profile[index]))));expect(steepestRidgeStep).toBeLessThan(90);
       const rev6Ridges=Array.from({length:6},(_,group)=>Array.from({length:rowSize},(_,i)=>rev6.getAttribute('position').getY(group*groupSize+rowSize*3+i))),rev6PeakCounts=rev6Ridges.map(profile=>profile.slice(1,-1).filter((height,index)=>height>profile[index]&&height>=profile[index+2]).length);expect(rev6PeakCounts.some(count=>count>=2)).toBe(true);expect(rev6PeakCounts.reduce((sum,count)=>sum+count,0)).toBeGreaterThanOrEqual(6);const rev6SteepestStep=Math.max(...rev6Ridges.flatMap(profile=>profile.slice(1).map((height,index)=>Math.abs(height-profile[index]))));expect(rev6SteepestStep).toBeLessThan(90);
+      const innerValleyAverage=(profile:number[])=>profile.slice(22,51).sort((x,y)=>x-y).slice(0,7).reduce((sum,height)=>sum+height,0)/7;expect(rev6Ridges.reduce((sum,profile)=>sum+innerValleyAverage(profile),0)/6).toBeLessThan(ridges.reduce((sum,profile)=>sum+innerValleyAverage(profile),0)/6*.8);
       const angularSpan=(geometry:THREE.BufferGeometry,group:number)=>{const positions=geometry.getAttribute('position'),angles=Array.from({length:rowSize},(_,i)=>Math.atan2(positions.getZ(group*groupSize+rowSize*3+i),positions.getX(group*groupSize+rowSize*3+i))),anchor=angles[0]!,unwrapped=angles.map(angle=>{let delta=angle-anchor;while(delta>Math.PI)delta-=Math.PI*2;while(delta< -Math.PI)delta+=Math.PI*2;return delta;});return Math.max(...unwrapped)-Math.min(...unwrapped);};expect(Math.min(...Array.from({length:6},(_,group)=>angularSpan(rev6,group)))).toBeGreaterThan(.4);
       const widestAngularGap=(geometry:THREE.BufferGeometry)=>{const positions=geometry.getAttribute('position'),angles=Array.from({length:6},(_,group)=>{const i=group*groupSize+rowSize*3+36;return (Math.atan2(positions.getZ(i),positions.getX(i))+Math.PI*2)%(Math.PI*2);}).sort((x,y)=>x-y);return Math.max(...angles.map((angle,index)=>((angles[(index+1)%angles.length]!+(index===angles.length-1?Math.PI*2:0))-angle)));};expect(widestAngularGap(rev6)).toBeGreaterThan(widestAngularGap(a)+.25);
       const tonalRange=(geometry:THREE.BufferGeometry)=>{const color=geometry.getAttribute('color'),values=Array.from({length:color.count},(_,index)=>color.getX(index)*.2126+color.getY(index)*.7152+color.getZ(index)*.0722);return Math.max(...values)-Math.min(...values);};expect(tonalRange(rev6)).toBeGreaterThan(tonalRange(rev5)*1.4);
@@ -108,6 +115,15 @@ describe('environment visual building blocks',()=>{
     atmosphere.setQuality('low');expect(atmosphere.sun.castShadow).toBe(false);atmosphere.dispose();height.dispose();
   });
 
+  it('keeps the ocean rain signal owned by Weather instead of replacing it with the sky blend',()=>{
+    const data=new Uint8Array(64),height=new THREE.DataTexture(data,4,4,THREE.RGBAFormat),scene=new THREE.Scene(),atmosphere=new Atmosphere(scene,height),weather=new Weather(scene),state=new GameSimulation(731942,{x:0,y:4,z:0}).state,weatherState=ensureProgression(state).weather,camera=new THREE.Vector3();
+    Object.assign(weatherState,{kind:'rain',remaining:300,blend:1,rain:1,storm:0,mist:0});
+    try{
+      weather.update(0,state,atmosphere,camera,'high');expect(atmosphere.ocean.material.uniforms.weather.value).toBeCloseTo(.6);
+      atmosphere.update(0,12,camera);expect(atmosphere.ocean.material.uniforms.weather.value).toBeCloseTo(.6);
+    }finally{weather.dispose();atmosphere.dispose();height.dispose();}
+  });
+
   it('enables long ocean swells only for Revision 6 without changing legacy water',()=>{
     const data=new Uint8Array(64),legacy=new Atmosphere(new THREE.Scene(),new THREE.DataTexture(data,4,4,THREE.RGBAFormat),1280,731942,5),rev6=new Atmosphere(new THREE.Scene(),new THREE.DataTexture(data,4,4,THREE.RGBAFormat),1280,731942,6);
     try{
@@ -115,9 +131,13 @@ describe('environment visual building blocks',()=>{
       expect(rev6.ocean.material.uniforms.revision6.value).toBe(1);
       expect(rev6.ocean.material.vertexShader).toContain('revision6*(sin(p.x*.024');
       expect(rev6.ocean.material.vertexShader).toContain('sin(p.x*.032+p.z*.009+clock*.18)*.55');
-      expect(rev6.ocean.material.fragmentShader).toContain('if(revision6>.5&&waterDetail>.4)');
-      expect(rev6.ocean.material.fragmentShader).toContain('swellNormal=vec2(');
-      expect(rev6.ocean.material.fragmentShader).toContain('return choppy+revision6*(sin(p.x*.032+p.y*.009+clock*.18)*.55');
+      expect(rev6.ocean.material.fragmentShader).toContain('if(waterDetail>.4)choppy+=n(p*4.3+d*1.3)*.11');
+      expect(rev6.ocean.material.fragmentShader).toContain('rainGradient.x*(2.*eps)');
+      expect(rev6.ocean.material.fragmentShader).toContain('return choppy+baseWaves+revisionWaves');
+      expect(rev6.ocean.material.fragmentShader).toContain('depthBlend=smoothstep(0.,24.,waterDepth)');
+      expect(rev6.ocean.material.fragmentShader).toContain('vec3 depthWater=mix(shallows,deep,depthBlend)');
+      expect(rev6.ocean.material.fragmentShader).toContain('shorelineBlend=mix(legacyShallow,1.,revision6)');
+      expect(legacy.ocean.material.uniforms.revision6.value).toBe(0);
     }finally{legacy.dispose();rev6.dispose();}
   });
 
@@ -145,6 +165,14 @@ describe('environment visual building blocks',()=>{
       expect(rainMountain.equals(clearMountain)).toBe(true);expect(atmosphere.fog.color.equals(clearFog)).toBe(true);expect(atmosphere.fog.density).toBeGreaterThan(clearDensity);
       atmosphere.sky.material.uniforms.storm.value=1;atmosphere.update(0,10,camera);const stormMountain=(atmosphere.horizon.children[0] as THREE.Mesh<THREE.BufferGeometry,THREE.MeshBasicMaterial>).material.color;
       expect(stormMountain.equals(clearMountain)).toBe(false);expect(stormMountain.r+stormMountain.g+stormMountain.b).toBeLessThan(clearMountain.r+clearMountain.g+clearMountain.b);expect(atmosphere.fog.color.equals(clearFog)).toBe(false);
+    }finally{atmosphere.dispose();height.dispose();}
+  });
+
+  it('applies stronger atmospheric perspective to farther Revision-6 mountain layers',()=>{
+    const height=new THREE.DataTexture(new Uint8Array(64),4,4,THREE.RGBAFormat),scene=new THREE.Scene(),atmosphere=new Atmosphere(scene,height,1664,731942,6);
+    try{
+      atmosphere.update(0,10,new THREE.Vector3());const fog=atmosphere.fog.color,far=(atmosphere.horizon.children[0] as THREE.Mesh<THREE.BufferGeometry,THREE.MeshLambertMaterial>).material.color,near=(atmosphere.horizon.children[2] as THREE.Mesh<THREE.BufferGeometry,THREE.MeshLambertMaterial>).material.color,distance=(color:THREE.Color)=>Math.hypot(color.r-fog.r,color.g-fog.g,color.b-fog.b);
+      expect(distance(far)).toBeLessThan(distance(near));
     }finally{atmosphere.dispose();height.dispose();}
   });
 
@@ -222,7 +250,7 @@ describe('environment visual building blocks',()=>{
       const dryPositions=position.array.slice();weatherState.kind='storm';weatherState.remaining=3600;weatherState.rain=1;weatherState.storm=1;weatherState.blend=1;
       atmosphere.update(1/60,10,camera);weather.update(1/60,state,atmosphere,camera,'low');
       expect(scene.children.some(child=>child instanceof THREE.LineSegments&&child.visible)).toBe(true);expect(position.version).toBe(1);expect(geometry.drawRange.count).toBe(700);expect(position.array.slice(350*6)).toEqual(dryPositions.slice(350*6));
-      expect((weather as unknown as {material:THREE.LineBasicMaterial}).material.opacity).toBeCloseTo(.21);
+      expect((weather as unknown as {material:THREE.LineBasicMaterial}).material.opacity).toBeCloseTo(.29);
     }finally{weather.dispose();atmosphere.dispose();height.dispose();}
   });
 

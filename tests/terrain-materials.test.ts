@@ -10,6 +10,7 @@ function installCanvasStub():TestCanvas[]{
     let ctx:{fillStyle:string;strokeStyle:string};
     ctx={fillStyle:'#000',strokeStyle:'#000',
       createImageData:(width:number,height:number)=>({width,height,data:new Uint8ClampedArray(width*height*4)}),
+      getImageData:()=>({data:(canvas.pixelData??new Uint8ClampedArray(canvas.width*canvas.height*4)).slice()}),
       putImageData:(image:ImageData)=>{canvas.pixelData=image.data.slice();},
       fillRect:()=>canvas.rects.push(ctx.fillStyle),
       beginPath:()=>{},moveTo:()=>{},lineTo:()=>{},quadraticCurveTo:()=>{},
@@ -37,6 +38,19 @@ describe('revision-6 alpine snow texture',()=>{
   });
 });
 
+describe('seamless procedural ground maps',()=>{
+  it('matches opposite edge texels after terrain detail is drawn',()=>{
+    const canvases=installCanvasStub(),first=groundTexture('rock',541),repeat=groundTexture('rock',541),pixels=canvases[0]!.pixelData!,again=canvases[1]!.pixelData!;
+    try{
+      expect(pixels).toEqual(again);
+      const at=(x:number,y:number,channel:number)=>pixels[(y*512+x)*4+channel]!;
+      for(let y=0;y<512;y+=13)for(let channel=0;channel<3;channel++)expect(at(0,y,channel)).toBe(at(511,y,channel));
+      for(let x=0;x<512;x+=13)for(let channel=0;channel<3;channel++)expect(at(x,0,channel)).toBe(at(x,511,channel));
+      expect(new Set(Array.from({length:512*512},(_,index)=>pixels[index*4]!)).size).toBeGreaterThan(20);
+    }finally{first.dispose();repeat.dispose();}
+  });
+});
+
 describe('revision-6 tidal terrain band',()=>{
   it('breaks up a narrow wet-sand band while retaining legacy shoreline blending',()=>{
     installCanvasStub();
@@ -60,7 +74,8 @@ describe('revision-6 tidal terrain band',()=>{
       expect(newShader.fragmentShader).toContain('float relief=(micro-.5)*.10');
       expect(newShader.fragmentShader).toContain('float steepSurface=smoothstep(.14,.48,1.-abs(vGroundNormal.y))');
       expect(newShader.fragmentShader).toContain('vec3 grassTri=texture2D(grassTex,uvX).rgb*blend.x');
-      expect(newShader.fragmentShader).toContain('dirtCol=mix(dirtCol,dirtTri,steepSurface*.84)');
+      expect(newShader.fragmentShader).toContain('grassCol=mix(grassCol,mix(grassTri,rockCol,.58),steepSurface*.78)');
+      expect(newShader.fragmentShader).toContain('dirtCol=mix(dirtCol,mix(dirtTri,rockCol,.68),steepSurface*.84)');
       expect(oldShader.fragmentShader).not.toContain('float steepSurface=');
       expect(newShader.fragmentShader).toContain('texture2D(snowTex,gp.zy*.48).rgb*blend.x');
       expect(newShader.fragmentShader).toContain('texture2D(snowTex,gp.xz*.48).rgb*blend.y');
@@ -77,6 +92,11 @@ describe('revision-6 tidal terrain band',()=>{
       expect(newShader.fragmentShader).toContain('mireSediment=smoothstep(.25,.78,mirePatch)');
       expect(newShader.fragmentShader).toContain('mix(vec3(.54,.70,.68),vec3(.78,.80,.69),mireSediment)');
       expect(newShader.fragmentShader).toContain('mireWetness*.45');
+      expect(newShader.fragmentShader).toContain('float sandRoughness=mix(.90,.54,sandWet)');
+      expect(newShader.fragmentShader).toContain('float rockRoughness=mix(.94,.68,wet*.72)');
+      expect(newShader.fragmentShader).toContain('groundRoughness=sandRoughness*vGroundWeights.x+rockRoughness*vGroundWeights.y+grassRoughness*vGroundWeights.z');
+      expect(newShader.fragmentShader).toContain('roughnessFactor=mix(roughnessFactor,groundRoughness,revision6Moss)');
+      expect(oldShader.uniforms.revision6Moss?.value).toBe(0);
       expect(revision6.userData.textures).toHaveLength(8);
       expect(revision6.normalMap).toBe(revision6.userData.textures[7]);
       expect(revision6.normalScale.x).toBeCloseTo(.16);

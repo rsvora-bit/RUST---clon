@@ -1,6 +1,6 @@
 import { beforeAll,describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { collisionBoundsFromBox, collisionBoundsFromGeometries, collisionBoundsFromGeometry, collisionBoundsFromObject, longHullSideCollisions, treeAssetCollision, treeTrunkCollision } from '../src/physics/collisionBounds';
+import { collisionBoundsFromBox, collisionBoundsFromGeometries, collisionBoundsFromGeometry, collisionBoundsFromLodObjects, collisionBoundsFromLodObjectsOriented, collisionBoundsFromObject, longHullSideCollisions, longHullSideCollisionsFromLods, treeAssetCollision, treeTrunkCollision } from '../src/physics/collisionBounds';
 import {initPhysics,PhysicsWorld} from '../src/physics/PhysicsWorld';
 import {rockGeometry} from '../src/world/models';
 
@@ -49,10 +49,20 @@ describe('visual collision bounds', () => {
     expect(treeAssetCollision({x:4,y:2,z:-3},1,1)).toEqual({
       position:{x:4,y:6.65,z:-3},
       halfExtents:{x:.38,y:4.27,z:.38},
+      shape:'capsule',
     });
     const palm=treeAssetCollision({x:4,y:2,z:-3},1.2,5);
     expect(palm.halfExtents.x).toBeCloseTo(.408,8);expect(palm.halfExtents.y).toBeCloseTo(5.352,8);expect(palm.halfExtents.z).toBeCloseTo(.408,8);
     expect(treeAssetCollision({x:4,y:2,z:-3},1,99)).toEqual(treeTrunkCollision({x:4,y:2,z:-3},1,99));
+  });
+
+  it('uses the authored rounded trunk profile in Rapier and keeps its base grounded',()=>{
+    const floor=new THREE.PlaneGeometry(30,30,1,1);floor.rotateX(-Math.PI/2);
+    const tree=treeAssetCollision({x:0,y:0,z:0},1,1),physics=new PhysicsWorld(floor,[tree],{x:0,y:0,z:3});
+    try{
+      for(let step=0;step<40;step++)physics.move({x:0,y:0,z:-.1});
+      const player=physics.position();expect(tree.shape).toBe('capsule');expect(player.z).toBeGreaterThan(.55);expect(player.z).toBeLessThan(1.05);
+    }finally{physics.dispose();floor.dispose();}
   });
 
   it('derives an instance proxy from the authored trunk geometry instead of foliage extents',()=>{
@@ -78,6 +88,32 @@ describe('visual collision bounds', () => {
     }
     expect(proxy.halfExtents.x*proxy.halfExtents.z).toBeLessThan((worldBounds.max.x-worldBounds.min.x)*(worldBounds.max.z-worldBounds.min.z)*.72);
     rock.dispose();
+  });
+
+  it('unions all world-transformed LOD objects into one collision envelope',()=>{
+    const root=new THREE.Group();root.position.set(12,3,-8);const near=new THREE.Group(),far=new THREE.Group(),nearMesh=new THREE.Mesh(new THREE.BoxGeometry(2,2,2)),farMesh=new THREE.Mesh(new THREE.BoxGeometry(4,2,3));far.position.set(1.5,0,.5);near.add(nearMesh);far.add(farMesh);root.add(near,far);
+    const bounds=collisionBoundsFromLodObjects([near,far],.1)!;
+    expect(bounds.position).toEqual({x:13.25,y:3,z:-7.5});expect(bounds.halfExtents).toEqual({x:2.35,y:1.1,z:1.6});
+    nearMesh.geometry.dispose();farMesh.geometry.dispose();
+  });
+
+  it('keeps rotated authored LOD proxies aligned to their visible long axis',()=>{
+    const root=new THREE.Group();root.position.set(7,1.1,-5);root.rotation.y=.58;const levels=[new THREE.Group(),new THREE.Group(),new THREE.Group()],geometries=[new THREE.BoxGeometry(4,2,.9),new THREE.BoxGeometry(4.2,2,1),new THREE.BoxGeometry(4.1,2.1,1.1)];
+    levels.forEach((level,index)=>{level.position.z=index*.04;level.add(new THREE.Mesh(geometries[index]!));root.add(level);});root.updateMatrixWorld(true);
+    const axisAligned=collisionBoundsFromLodObjects(levels)!,oriented=collisionBoundsFromLodObjectsOriented(levels)!;
+    expect(oriented.rotation).toBeCloseTo(.58);expect(oriented.halfExtents.x).toBeLessThan(axisAligned.halfExtents.x*1.10);expect(oriented.halfExtents.z).toBeLessThan(axisAligned.halfExtents.z*.78);
+    const inverseYaw=new THREE.Matrix4().makeRotationY(-.58),origin=new THREE.Vector3(oriented.position.x,0,oriented.position.z),point=new THREE.Vector3();
+    for(const level of levels)for(const child of level.children){const geometry=(child as THREE.Mesh).geometry,positions=geometry.getAttribute('position');for(let index=0;index<positions.count;index++){point.fromBufferAttribute(positions,index).applyMatrix4(child.matrixWorld).sub(origin).applyMatrix4(inverseYaw);expect(Math.abs(point.x)).toBeLessThanOrEqual(oriented.halfExtents.x+.03);expect(Math.abs(point.z)).toBeLessThanOrEqual(oriented.halfExtents.z+.03);}}
+    const floor=new THREE.PlaneGeometry(50,50,1,1);floor.rotateX(-Math.PI/2);const axis={x:Math.sin(.58),z:Math.cos(.58)},physics=new PhysicsWorld(floor,[oriented],{x:oriented.position.x+axis.x*(oriented.halfExtents.z+2),y:0,z:oriented.position.z+axis.z*(oriented.halfExtents.z+2)});
+    try{for(let step=0;step<40;step++)physics.move({x:-axis.x*.12,y:0,z:-axis.z*.12});const player=physics.position(),depth=(player.x-oriented.position.x)*axis.x+(player.z-oriented.position.z)*axis.z;expect(depth).toBeGreaterThan(oriented.halfExtents.z-.42);expect(depth).toBeLessThan(oriented.halfExtents.z+.48);}finally{physics.dispose();floor.dispose();geometries.forEach(geometry=>geometry.dispose());}
+  });
+
+  it('blocks the player at the protruding face of the farthest visual LOD',()=>{
+    const floor=new THREE.PlaneGeometry(40,40,1,1);floor.rotateX(-Math.PI/2);const root=new THREE.Group();root.position.y=1.1;const levels=[new THREE.Group(),new THREE.Group(),new THREE.Group()];
+    const meshes=[new THREE.Mesh(new THREE.BoxGeometry(2,2,2)),new THREE.Mesh(new THREE.BoxGeometry(2,2,2.4)),new THREE.Mesh(new THREE.BoxGeometry(2,2,3.4))];levels[1]!.position.z=.1;levels[2]!.position.z=.45;levels.forEach((level,index)=>{level.add(meshes[index]!);root.add(level);});
+    const bounds=collisionBoundsFromLodObjects(levels)!,physics=new PhysicsWorld(floor,[bounds],{x:0,y:0,z:bounds.position.z+bounds.halfExtents.z+3});
+    try{for(let step=0;step<50;step++)physics.move({x:0,y:0,z:-.12});const player=physics.position();expect(player.z).toBeGreaterThan(bounds.position.z+bounds.halfExtents.z-.42);expect(player.z).toBeLessThan(bounds.position.z+bounds.halfExtents.z+.46);}
+    finally{physics.dispose();floor.dispose();meshes.forEach(mesh=>mesh.geometry.dispose());}
   });
 
   it('blocks the player when approaching the rotated rock proxy from its side',()=>{
@@ -122,5 +158,20 @@ describe('visual collision bounds', () => {
     const terrain=new THREE.PlaneGeometry(40,40,1,1);terrain.rotateX(-Math.PI/2);const sides=longHullSideCollisions(new THREE.Box3(new THREE.Vector3(-4,0,-.78),new THREE.Vector3(4,1.4,.78)));
     for(const side of [1,-1]){const physics=new PhysicsWorld(terrain,sides,{x:0,y:0,z:side*2.5});try{for(let step=0;step<32;step++)physics.move({x:0,y:0,z:-side*.15});const player=physics.position();expect(player.z*side).toBeGreaterThan(.80);expect(player.z*side).toBeLessThan(1.45);}finally{physics.dispose();}}
     terrain.dispose();
+  });
+
+  it('applies Z-axis lean to physical collision proxies',()=>{
+    const floor=new THREE.PlaneGeometry(20,20,1,1);floor.rotateX(-Math.PI/2);
+    const physics=new PhysicsWorld(floor,[{position:{x:0,y:1,z:0},halfExtents:{x:1,y:.15,z:.3},rotationZ:Math.PI/2}],{x:-3,y:0,z:0});
+    try{for(let step=0;step<40;step++)physics.move({x:.1,y:0,z:0});expect(physics.position().x).toBeGreaterThan(-.9);}finally{physics.dispose();floor.dispose();}
+  });
+
+  it('keeps long-hull side collision around every rendered LOD and blocks a low-LOD protrusion',()=>{
+    const floor=new THREE.PlaneGeometry(40,40,1,1);floor.rotateX(-Math.PI/2);const make=(width:number,height:number,depth:number,z:number)=>{const level=new THREE.Group(),mesh=new THREE.Mesh(new THREE.BoxGeometry(width,height,depth));mesh.position.z=z;level.add(mesh);return level;},levels=[make(8,1.4,1.5,0),make(8.1,1.45,1.75,.12),make(8.2,1.5,2.25,.52)],sides=longHullSideCollisionsFromLods(levels);
+    try{
+      const union=new THREE.Box3();for(const level of levels)union.union(new THREE.Box3().setFromObject(level,true));const farSide=union.max.z-.12;
+      expect(sides).toHaveLength(2);expect(sides[1]!.position.z).toBeCloseTo(farSide);expect(sides[1]!.halfExtents.x).toBeCloseTo(union.getSize(new THREE.Vector3()).x*.5-.1);
+      const physics=new PhysicsWorld(floor,sides,{x:0,y:0,z:3});for(let step=0;step<40;step++)physics.move({x:0,y:0,z:-.12});expect(physics.position().z).toBeGreaterThan(union.max.z-.55);physics.dispose();
+    }finally{floor.dispose();for(const level of levels)level.traverse(object=>{if(object instanceof THREE.Mesh)object.geometry.dispose();});}
   });
 });

@@ -4,6 +4,7 @@ export interface CollisionBounds {
   position: { x: number; y: number; z: number };
   halfExtents: { x: number; y: number; z: number };
   rotation?: number;
+  shape?: 'cuboid'|'capsule';
 }
 
 /** Stable trunk proxy based on the authored species scale and meter height. */
@@ -36,6 +37,7 @@ export function treeAssetCollision(position: { x: number; y: number; z: number }
   return {
     position: { x: position.x, y: position.y + proxy.center * scale, z: position.z },
     halfExtents: { x: proxy.radius * scale, y: proxy.halfHeight * scale, z: proxy.radius * scale },
+    shape: 'capsule',
   };
 }
 
@@ -51,6 +53,20 @@ export function collisionBoundsFromBox(box: THREE.Box3, padding = 0.06): Collisi
       z: Math.max(0.05, half.z + padding),
     },
   };
+}
+
+/** Enclose several authored render LODs in one stable physical proxy. */
+export function collisionBoundsFromLodObjects(levels:readonly THREE.Object3D[],padding=.06):CollisionBounds|null{
+  const bounds=new THREE.Box3().makeEmpty();for(const level of levels){level.updateWorldMatrix(true,true);bounds.union(new THREE.Box3().setFromObject(level,true));}
+  return bounds.isEmpty()?null:collisionBoundsFromBox(bounds,padding);
+}
+
+/** Enclose every LOD in its shared parent space, preserving the asset's yaw instead of inflating a rotated model into a world AABB. */
+export function collisionBoundsFromLodObjectsOriented(levels:readonly THREE.Object3D[],padding=.06):CollisionBounds|null{
+  if(!levels.length)return null;
+  const root=levels[0]!.parent??levels[0]!;root.updateWorldMatrix(true,true);const inverseRoot=root.matrixWorld.clone().invert(),bounds=new THREE.Box3().makeEmpty();
+  for(const level of levels){level.updateWorldMatrix(true,true);level.traverse(object=>{if(!(object instanceof THREE.Mesh))return;const geometry=object.geometry;if(!geometry.boundingBox)geometry.computeBoundingBox();if(geometry.boundingBox)bounds.union(new THREE.Box3().copy(geometry.boundingBox).applyMatrix4(inverseRoot.clone().multiply(object.matrixWorld)));});}
+  return bounds.isEmpty()?null:collisionBoundsFromLocalBox(bounds,root.matrixWorld,padding);
 }
 
 /** Build a yaw-oriented proxy from upright local bounds and their instance transform. */
@@ -88,6 +104,13 @@ export function longHullSideCollisions(box: THREE.Box3, thickness = 0.12, inset 
     position:{x:center.x,y:center.y,z},
     halfExtents:{x:halfLength,y:halfHeight,z:halfThickness},
   }));
+}
+
+/** Keep open-hull side collision stable when authored render LODs extend beyond LOD0. */
+export function longHullSideCollisionsFromLods(levels:readonly THREE.Object3D[],thickness=.12,inset=.10):CollisionBounds[]{
+  const bounds=new THREE.Box3().makeEmpty();
+  for(const level of levels){level.updateWorldMatrix(true,true);bounds.union(new THREE.Box3().setFromObject(level,true));}
+  return bounds.isEmpty()?[]:longHullSideCollisions(bounds,thickness,inset);
 }
 
 /** Measure all rendered child meshes after their complete world transform. */

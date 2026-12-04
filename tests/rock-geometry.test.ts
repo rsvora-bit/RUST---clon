@@ -1,7 +1,7 @@
 import {describe,expect,it} from 'vitest';
 import * as THREE from 'three';
 import {rockGeometry,surfaceAlignedQuaternion,terrainContactOffset} from '../src/world/models';
-import {rockMaterialStyle} from '../src/world/materials';
+import {rockInstanceTint,rockMaterialStyle} from '../src/world/materials';
 
 describe('procedural rock geometry',()=>{
   it('keeps each seed deterministic while producing distinct faceted silhouettes',()=>{
@@ -43,9 +43,11 @@ describe('procedural rock geometry',()=>{
     const legacy=rockGeometry(114,true),revision6=rockGeometry(114,true,true),repeat=rockGeometry(114,true,true);
     try{
       expect(Array.from(revision6.getAttribute('position').array)).not.toEqual(Array.from(legacy.getAttribute('position').array));
+      expect(Array.from(revision6.getAttribute('normal').array)).not.toEqual(Array.from(legacy.getAttribute('normal').array));
       expect(Array.from(revision6.getAttribute('position').array)).toEqual(Array.from(repeat.getAttribute('position').array));
       expect(revision6.getAttribute('position').count).toBe(legacy.getAttribute('position').count);
       expect((revision6.index?.count??revision6.getAttribute('position').count)).toBe(legacy.index?.count??legacy.getAttribute('position').count);
+      const positions=revision6.getAttribute('position'),normals=revision6.getAttribute('normal'),indices=revision6.index,minFaceAlignment=()=>{let minimum=1;for(let triangle=0;triangle<(indices?.count??positions.count);triangle+=3){const points=[0,1,2].map(offset=>new THREE.Vector3().fromBufferAttribute(positions,indices?indices.getX(triangle+offset):triangle+offset)),face=points[1]!.clone().sub(points[0]!).cross(points[2]!.clone().sub(points[0]!)).normalize();for(let offset=0;offset<3;offset++){const normal=new THREE.Vector3().fromBufferAttribute(normals,indices?indices.getX(triangle+offset):triangle+offset).normalize();minimum=Math.min(minimum,normal.dot(face));}}return minimum;};expect(minFaceAlignment()).toBeGreaterThan(.84);
     }finally{legacy.dispose();revision6.dispose();repeat.dispose();}
   });
 
@@ -53,6 +55,13 @@ describe('procedural rock geometry',()=>{
     expect(rockMaterialStyle(1)).toEqual({resourceTint:0xd5d0bf,outcropTint:0xd5d0bf,vertexColors:false});
     expect(rockMaterialStyle(5)).toEqual({resourceTint:0xd5d0bf,outcropTint:0xd5d0bf,vertexColors:false});
     expect(rockMaterialStyle(6)).toEqual({resourceTint:0x999b93,outcropTint:0xd5d0bf,vertexColors:true});
+  });
+
+  it('keeps Revision-6 biome rock tints bright enough for layered albedo and facet colors',()=>{
+    const temperate=rockInstanceTint('TEMPERATE FOREST',0,0,.45),arid=rockInstanceTint('ARID',0,0,.45),alpine=rockInstanceTint('SNOW / ALPINE',0,0,.45),repeat=rockInstanceTint('TEMPERATE FOREST',0,0,.45);
+    expect([temperate.r,temperate.g,temperate.b]).toEqual([repeat.r,repeat.g,repeat.b]);
+    for(const color of [temperate,arid,alpine])expect(Math.min(color.r,color.g,color.b)).toBeGreaterThan(.45);
+    expect(arid.r).toBeGreaterThan(arid.b);expect(alpine.b).toBeGreaterThan(alpine.r);expect(temperate.g).toBeGreaterThan(temperate.r);
   });
 
   it('aligns only the rendered up axis to a slope and preserves yaw around it',()=>{

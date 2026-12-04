@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
-import { addInstanceWindResponse, disposeMaterialTextures, metalMaterial, metalSurfaceMaps, woodSurfaceMaps } from '../src/rendering/materials';
+import { addInstanceWindResponse, disposeMaterialTextures, fabricMaterial, fabricSurfaceMaps, metalMaterial, metalSurfaceMaps, stoneMaterial, treeBarkMaterial, woodSurfaceMaps } from '../src/rendering/materials';
 
 afterEach(()=>vi.unstubAllGlobals());
 
@@ -19,6 +19,15 @@ describe('procedural wood surface maps',()=>{
       expect(Math.min(...Array.from({length:64*64},(_,index)=>roughness[index*4]!))).toBeGreaterThanOrEqual(142);
       expect(Math.max(...Array.from({length:64*64},(_,index)=>roughness[index*4]!))).toBeLessThanOrEqual(240);
     }finally{for(const maps of [first,repeat,variant]){maps.normal.dispose();maps.roughness.dispose();}}
+  });
+  it('shares linear bark grain and roughness maps between legacy and instanced trunk materials',()=>{
+    const maps=woodSurfaceMaps(449,64),albedo=new THREE.DataTexture(new Uint8Array(4),1,1,THREE.RGBAFormat);albedo.colorSpace=THREE.SRGBColorSpace;
+    const legacy=treeBarkMaterial(albedo,maps),instanced=treeBarkMaterial(albedo,maps,true);
+    try{
+      expect(legacy.normalMap).toBe(maps.normal);expect(legacy.roughnessMap).toBe(maps.roughness);expect(legacy.vertexColors).toBe(false);
+      expect(instanced.normalMap).toBe(legacy.normalMap);expect(instanced.roughnessMap).toBe(legacy.roughnessMap);expect(instanced.vertexColors).toBe(true);
+      expect(instanced.normalScale.x).toBeCloseTo(.12);expect(instanced.roughness).toBeCloseTo(.97);
+    }finally{legacy.dispose();instanced.dispose();albedo.dispose();maps.normal.dispose();maps.roughness.dispose();}
   });
 });
 
@@ -39,6 +48,27 @@ describe('weathered salvage-metal surface maps',()=>{
     const material=metalMaterial(0x64706b,.88,.3,842),textures=material.userData.textures as THREE.Texture[];let disposed=0;
     textures.forEach(texture=>texture.addEventListener('dispose',()=>disposed++));
     expect(material.map?.colorSpace).toBe(THREE.SRGBColorSpace);expect(material.normalScale.x).toBeCloseTo(.085);expect(material.metalness).toBeCloseTo(.3);disposeMaterialTextures(material);expect(disposed).toBe(3);
+  });
+});
+
+describe('weathered fabric surface maps',()=>{
+  it('creates deterministic woven color, normal and roughness maps with shared material setup',()=>{
+    const first=fabricSurfaceMaps(923,64),repeat=fabricSurfaceMaps(923,64),variant=fabricSurfaceMaps(924,64),material=fabricMaterial(0x626b52,923,THREE.DoubleSide),textures=material.userData.textures as THREE.Texture[];
+    try{
+      expect(first.color.colorSpace).toBe(THREE.SRGBColorSpace);expect(first.normal.colorSpace).toBe(THREE.NoColorSpace);expect(first.roughness.colorSpace).toBe(THREE.NoColorSpace);
+      expect(first.color.image.data).toEqual(repeat.color.image.data);expect(first.normal.image.data).toEqual(repeat.normal.image.data);expect(first.roughness.image.data).toEqual(repeat.roughness.image.data);expect(first.color.image.data).not.toEqual(variant.color.image.data);
+      expect(material.map?.colorSpace).toBe(THREE.SRGBColorSpace);expect(material.normalMap?.colorSpace).toBe(THREE.NoColorSpace);expect(material.roughnessMap?.colorSpace).toBe(THREE.NoColorSpace);expect(material.side).toBe(THREE.DoubleSide);expect(textures).toHaveLength(3);
+      const roughness=first.roughness.image.data as Uint8Array;expect(Math.min(...Array.from({length:64*64},(_,index)=>roughness[index*4]!))).toBeGreaterThanOrEqual(224);expect(Math.max(...Array.from({length:64*64},(_,index)=>roughness[index*4]!))).toBeLessThanOrEqual(255);
+    }finally{for(const maps of [first,repeat,variant]){maps.color.dispose();maps.normal.dispose();maps.roughness.dispose();}disposeMaterialTextures(material);}
+  });
+});
+
+describe('shared built-stone PBR material',()=>{
+  it('uses separate deterministic albedo, linear roughness and normal textures',()=>{
+    const context={fillStyle:'#000',fillRect:vi.fn()} as unknown as CanvasRenderingContext2D,canvas={width:0,height:0,getContext:()=>context};vi.stubGlobal('document',{createElement:()=>canvas});
+    const material=stoneMaterial(),textures=material.userData.textures as THREE.Texture[];let disposed=0;textures.forEach(texture=>texture.addEventListener('dispose',()=>disposed++));
+    expect(material.map?.colorSpace).toBe(THREE.SRGBColorSpace);expect(material.normalMap?.colorSpace).toBe(THREE.NoColorSpace);expect(material.roughnessMap?.colorSpace).toBe(THREE.NoColorSpace);expect(material.normalScale.x).toBeCloseTo(.11);expect(material.roughness).toBeCloseTo(.94);expect(textures).toHaveLength(3);
+    disposeMaterialTextures(material);expect(disposed).toBe(3);
   });
 });
 

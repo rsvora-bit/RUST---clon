@@ -4,17 +4,16 @@ import type {Environment} from '../rendering/environment';
 import type {GameState,ItemId,Vec3,WorldRevision} from '../core/types';
 import {ensureProgression} from './progression';
 import {createStation,type Station} from './stations';
-import {woodMaterial} from '../rendering/materials';
 import {randomSource} from '../world/noise';
 import {fillPoiLoot,fillSalvageLoot,fillSecureCacheLoot,initializeWorldEconomy,rollPoiLootTier,type LootTier} from './economy';
 import type {IslandTerrain} from '../terrain/island';
 import {TerrainRoadRouter,roadGeometry} from '../terrain/roads';
-import {addWeatherSurfaceResponse,disposeMaterialTextures,metalMaterial} from '../rendering/materials';
+import {addWeatherSurfaceResponse,authoredSurfaceFamilyForName,disposeMaterialTextures,fabricMaterial,materialWithSurfaceFamily,metalMaterial,woodMaterial} from '../rendering/materials';
 import {groundTexture} from '../world/materials';
 import {surfaceClimate} from '../world/climate';
 import {createRadioSignalEvent,updateWashedAshoreEvent} from './events';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {longHullSideCollisions} from '../physics/collisionBounds';
+import {collisionBoundsFromLodObjectsOriented,longHullSideCollisionsFromLods} from '../physics/collisionBounds';
 
 export interface Landmark {id:string;name:string;position:Vec3;kind:number}
 const NAMES=['Coastal utility shack','Collapsed relay site','Quarry outpost','Overgrown camp','Stormwatch Station','Breakwater Cargo Wreck','Tidal Survey Pier','Highland Relay'];
@@ -36,9 +35,9 @@ export function generateWorldLayout(terrain:IslandTerrain,spawn:Vec3,colliders:C
 export class WorldSurvival {
   readonly pois:Landmark[]=[];readonly recyclers:Vec3[]=[];readonly group=new T.Group();readonly trails:Vec3[][]=[];
   private readonly weatherWetness={value:0};
-  private readonly generatedAssetMaterials=new Set<T.Material>();private generatedWreckSides:CollisionBox[]=[];
+  private readonly generatedAssetMaterials=new Set<T.Material>();private generatedWreckSides:CollisionBox[]=[];private readonly generatedWreckDetailCollisions:CollisionBox[]=[];
   private readonly eventSiteCache=new Map<number,Vec3|null>();
-  private wood=woodMaterial('#696858');private metal=metalMaterial(0x64706b,.88,.3,842);private rust=metalMaterial(0x91694d,.92,.18,866);private paint=metalMaterial(0x52645c,.78,.36,859);private chartPaper=new T.MeshStandardMaterial({color:0xb3a77f,roughness:1,emissive:0x655a37,emissiveIntensity:.45});private glass=new T.MeshStandardMaterial({color:0x77979a,roughness:.28,metalness:.12,transparent:true,opacity:.38,depthWrite:false,emissive:0x162426,emissiveIntensity:.16});private display=new T.MeshStandardMaterial({color:0x588879,roughness:.4,metalness:.12,emissive:0x42b98c,emissiveIntensity:.72});private bridgeDisplay=new T.MeshStandardMaterial({color:0x34443d,roughness:.62,metalness:.12,emissive:0x17251c,emissiveIntensity:.22});private bridgeLamp=new T.MeshStandardMaterial({color:0xb28a50,roughness:.75,emissive:0x9b6830,emissiveIntensity:.32});private cloth=new T.MeshStandardMaterial({color:0x6b755d,roughness:1,side:T.DoubleSide});private stormCloth=new T.MeshStandardMaterial({color:0xb56c43,roughness:.96,side:T.DoubleSide});private sludge=new T.MeshStandardMaterial({color:0x4d5941,roughness:.38,metalness:.04,transparent:true,opacity:.73,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,emissive:0x0d1209,emissiveIntensity:.12,side:T.DoubleSide});private road=new T.MeshStandardMaterial({color:0x725f43,roughness:1,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+  private wood=woodMaterial('#696858');private metal=metalMaterial(0x64706b,.88,.3,842);private rust=metalMaterial(0x91694d,.92,.18,866);private paint=metalMaterial(0x52645c,.78,.36,859);private chartPaper=new T.MeshStandardMaterial({color:0xb3a77f,roughness:1,emissive:0x655a37,emissiveIntensity:.45});private glass=new T.MeshStandardMaterial({color:0x77979a,roughness:.28,metalness:.12,transparent:true,opacity:.38,depthWrite:false,emissive:0x162426,emissiveIntensity:.16});private display=new T.MeshStandardMaterial({color:0x588879,roughness:.4,metalness:.12,emissive:0x42b98c,emissiveIntensity:.72});private bridgeDisplay=new T.MeshStandardMaterial({color:0x34443d,roughness:.62,metalness:.12,emissive:0x17251c,emissiveIntensity:.22});private bridgeLamp=new T.MeshStandardMaterial({color:0xb28a50,roughness:.75,emissive:0x9b6830,emissiveIntensity:.32});private cloth=fabricMaterial(0x6b755d,922,T.DoubleSide);private stormCloth=fabricMaterial(0xb56c43,924,T.DoubleSide);private sludge=new T.MeshStandardMaterial({color:0x4d5941,roughness:.38,metalness:.04,transparent:true,opacity:.73,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,emissive:0x0d1209,emissiveIntensity:.12,side:T.DoubleSide});private road=new T.MeshStandardMaterial({color:0x725f43,roughness:1,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
   private readonly relayMast=new T.CylinderGeometry(.08,.2,8.4,6,5);private readonly relayDish=new T.SphereGeometry(.48,9,6,0,Math.PI*2,0,Math.PI*.58);
   constructor(private env:Environment,scene:T.Scene,private seed:number){
     scene.add(this.group);const layout=env.layout??generateWorldLayout(env.terrain,env.spawn,env.colliders,seed,env.worldRevision);this.pois.push(...layout.pois);this.trails.push(...layout.trails);for(const poi of this.pois)this.make(poi);if(env.terrain.generation===5&&env.worldRevision>=2){this.road.color.set(0xffffff);this.road.vertexColors=true;this.road.map=groundTexture('dirt',713);this.road.transparent=true;this.road.depthWrite=false;this.road.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\nfloat edge=min(vMapUv.x,1.-vMapUv.x);diffuseColor.a*=smoothstep(0.,.17,edge);diffuseColor.rgb*=.88+.12*sin(vMapUv.x*18.);');};}for(const material of [this.wood,this.metal,this.rust,this.paint,this.cloth,this.stormCloth,this.road]){const fabric=material===this.cloth||material===this.stormCloth;addWeatherSurfaceResponse(material,this.weatherWetness,fabric ? .38 : .68,fabric ? .72 : .46);}for(const points of this.trails)this.makeRoad(points);
@@ -234,13 +233,17 @@ export class WorldSurvival {
         for(const [x,z] of [[-1.70,.08],[-1.41,.13],[-1.45,.17]] as const){const marker=new T.Mesh(new T.CylinderGeometry(.009,.009,.006,6),this.display);marker.name='Breakwater coastal chart waypoint';marker.position.set(x,1.669,z);g.add(marker);}
         const seat=this.box(g,-1.48,1.50,-.08,.31,.08,.28,this.wood);seat.name='Breakwater bridge operator seat';
         const seatBack=this.box(g,-1.48,1.70,-.20,.31,.35,.07,this.wood);seatBack.name='Breakwater bridge operator seat';seatBack.rotation.x=-.10;
-        const stack=new T.Mesh(new T.CylinderGeometry(.10,.14,.72,7),this.rust);stack.name='Breakwater exhaust stack';stack.position.set(-2.24,2.23,-.2);stack.castShadow=true;g.add(stack);
-        this.box(g,-2.24,2.61,-.2,.28,.07,.28,this.metal).name='Breakwater exhaust cap';
+        const stack=new T.Mesh(new T.CylinderGeometry(.10,.14,.72,7),this.rust);stack.name='Breakwater exhaust stack';stack.position.set(-2.24,revisionSixBridge?1.65:2.23,-.2);stack.castShadow=true;g.add(stack);
+        this.box(g,-2.24,revisionSixBridge?2.02:2.61,-.2,.28,.07,.28,this.metal).name='Breakwater exhaust cap';
         for(const x of [-3.15,3.62]){const bollard=this.box(g,x,1.42,.68,.15,.37,.15,this.metal);bollard.name='Breakwater mooring bollard';}
         for(let i=0;i<8;i++){const seam=this.box(g,-2.7+i*.7,1.31,-.73,.035,.018,1.38,this.rust);seam.name='Breakwater deck seam';}
         for(const [x,z] of [[-3.15,-.35],[-2.3,.48],[-1.2,-.5],[.1,.54],[2.5,-.5],[3.35,.42]] as const){const rib=this.box(g,x,.62,z,.09,1.28,.09,this.metal);rib.rotation.z=(x<0?-.13:.13)+(z<0?.04:-.04);rib.name='Breakwater exposed hull rib';}
         for(const x of [-3.15,-2.55,2.8,3.45]){const rail=this.box(g,x,1.48,.02,.075,.72,.075,this.rust);rail.rotation.z=x<0?-.19:.14;rail.name='Breakwater torn rail';}
-        const crate=this.box(g,-2.0,1.52,-.1,1.05,.72,.82,this.paint);crate.name='Breakwater tilted equipment crate';crate.rotation.z=.17;crate.rotation.y=-.13;
+        // Revision 6 stacks this crate on the visible cargo container. Account
+        // for the tilted box bounds so its lower corner rests at the container
+        // top (y=1.83) instead of intersecting the cargo. Legacy placement is
+        // unchanged for earlier revisions.
+        const crate=this.box(g,revisionSixBridge?.45:-2.0,revisionSixBridge?2.72:1.52,revisionSixBridge?-.65:-.1,1.05,.72,.82,this.paint);crate.name='Breakwater tilted equipment crate';crate.rotation.z=.17;crate.rotation.y=-.13;
         for(let i=0;i<7;i++){const corrugation=this.box(g,2.25+i*.13,1.47,-.77,.035,.68,.035,this.metal);corrugation.name='Breakwater container ribs';}
         for(const [x,z] of [[-4.3,-.7],[-3.7,1.0],[3.8,-.95],[4.25,.84]] as const){const debris=this.box(g,x,.16,z,.85,.18,.22,this.wood);debris.rotation.y=(x+z)*.12;debris.rotation.z=(x<0?.1:-.14);debris.name='Breakwater shore debris';}
         const cable=new T.Mesh(new T.CylinderGeometry(.018,.024,4.2,5),this.wood);cable.name='Breakwater slack mooring cable';cable.position.set(-3.5,1.05,-.38);cable.rotation.set(.24,.18,Math.PI/2.8);g.add(cable);
@@ -332,30 +335,34 @@ export class WorldSurvival {
     legacyHull.visible=false;
     if(!this.attachLodAsset(asset,poiRoot,'Breakwater Blender shipwreck hull LOD',{x:0,y:.20,z:0},1,0,[0,48,118]))return false;
     poiRoot.updateWorldMatrix(true,true);const lod=poiRoot.getObjectByName('Breakwater Blender shipwreck hull LOD');
-    const lod0=lod instanceof T.LOD?lod.levels[0]?.object:null;
-    if(lod0){lod0.updateWorldMatrix(true,true);this.generatedWreckSides=longHullSideCollisions(new T.Box3().setFromObject(lod0));}
+    if(lod instanceof T.LOD)this.generatedWreckSides=longHullSideCollisionsFromLods(lod.levels.map(level=>level.object));
     return true;
   }
   /** Adds authored visual debris around the same POI without changing physics or saved stations. */
   useGeneratedWreckDetails(fragment:T.Object3D,driftwood:T.Object3D,crate:T.Object3D,secondaryHull:T.Object3D,drum:T.Object3D):boolean{
     if(this.env.terrain.generation!==5||this.env.worldRevision<6)return false;
     const poi=this.pois.find(item=>item.kind===5),root=poi?this.group.getObjectByName(poi.id):null;if(!root)return false;
-    const attached=this.attachLodAsset(fragment,root,'Breakwater detached wreck section',{x:4.1,y:.08,z:-.1},.42,-.24,[0,34,82])
+    const attached=this.attachSolidWreckDetail(fragment,root,'Breakwater detached wreck section',{x:4.1,y:.08,z:-.1},.42,-.24,[0,34,82])
       &&this.attachLodAsset(driftwood,root,'Breakwater Blender driftwood',{x:-4.35,y:.02,z:1.12},.82,.46,[0,24,58])
-      &&this.attachLodAsset(crate,root,'Breakwater Blender salvage crate',{x:2.65,y:.02,z:1.30},.82,-.18,[0,30,72])
-      // A second, half-buried hull gives the beach site a layered wreck field.
-      // It is visual-only; POI identity, collision and saved loot remain unchanged.
-      &&this.attachLodAsset(secondaryHull,root,'Breakwater secondary Blender hull LOD',{x:4.75,y:.04,z:1.85},.34,.58,[0,24,58])
-      &&this.attachLodAsset(drum,root,'Breakwater Blender cargo drum LOD',{x:-4.65,y:.28,z:-1.65},.96,.08,[0,24,58]);
+      &&this.attachSolidWreckDetail(crate,root,'Breakwater Blender salvage crate',{x:2.65,y:.02,z:1.30},.82,-.18,[0,30,72])
+      // The half-buried secondary hull remains decorative in saved state but blocks the player physically.
+      &&this.attachSolidWreckDetail(secondaryHull,root,'Breakwater secondary Blender hull LOD',{x:4.75,y:.04,z:1.85},.34,.58,[0,24,58])
+      &&this.attachSolidWreckDetail(drum,root,'Breakwater Blender cargo drum LOD',{x:-4.65,y:.28,z:-1.65},.96,.08,[0,24,58]);
     if(attached){const legacyDrum=root.getObjectByName('Breakwater washed cargo drum');if(legacyDrum)legacyDrum.visible=false;}
     return attached;
   }
   private attachLodAsset(asset:T.Object3D,parent:T.Object3D,name:string,position:Vec3,scale:number,yaw:number,distances:number[]):boolean{
     const levels=[0,1,2].map(index=>asset.getObjectByName(`LOD${index}`)).filter((item):item is T.Object3D=>item!==undefined);if(levels.length!==3)return false;
-    asset.traverse(object=>{if(object instanceof T.Mesh)for(const material of Array.isArray(object.material)?object.material:[object.material])this.generatedAssetMaterials.add(material);});
+    const replacements=new Map<T.Material,T.Material>();asset.traverse(object=>{if(!(object instanceof T.Mesh))return;const original=Array.isArray(object.material)?object.material:[object.material],mapped=original.map(source=>{this.generatedAssetMaterials.add(source);const familyName=authoredSurfaceFamilyForName(source.name),family=familyName==='weathered-wood'?this.wood:familyName==='oxidized-metal'?this.rust:familyName==='painted-metal'?this.paint:familyName==='salvage-metal'?this.metal:undefined;if(!family||!familyName)return source;let replacement=replacements.get(source);if(!replacement){replacement=materialWithSurfaceFamily(source,family,familyName);replacements.set(source,replacement);this.generatedAssetMaterials.add(replacement);}return replacement;});object.material=Array.isArray(object.material)?mapped:mapped[0]!;});
     const lod=new T.LOD();lod.name=name;lod.position.set(position.x,position.y,position.z);lod.scale.setScalar(scale);lod.rotation.y=yaw;
     for(const [index,level] of levels.entries()){level.traverse(object=>{if(object instanceof T.Mesh){object.castShadow=true;object.receiveShadow=true;object.frustumCulled=true;}});lod.addLevel(level,distances[index]!);}
     parent.add(lod);return true;
+  }
+  private attachSolidWreckDetail(asset:T.Object3D,parent:T.Object3D,name:string,position:Vec3,scale:number,yaw:number,distances:number[]):boolean{
+    if(!this.attachLodAsset(asset,parent,name,position,scale,yaw,distances))return false;
+    parent.updateWorldMatrix(true,true);const lod=parent.getObjectByName(name);
+    if(!(lod instanceof T.LOD))return false;
+    const collision=collisionBoundsFromLodObjectsOriented(lod.levels.map(level=>level.object));if(collision)this.generatedWreckDetailCollisions.push(collision);return !!collision;
   }
   advanceEvents(state:GameState){return updateWashedAshoreEvent(state,this.env.terrain.generation,sequence=>this.findEventCoast(state,sequence));}
   triggerRadioSignal(state:GameState,source:Vec3){
@@ -384,7 +391,93 @@ export class WorldSurvival {
     }
     this.eventSiteCache.set(sequence,best);return best;
   }
-  collisionBoxes():CollisionBox[]{const result:CollisionBox[]=[];for(const p of this.pois){if(p.kind===1){result.push({position:{x:p.position.x+.8,y:p.position.y+.23,z:p.position.z-.7},halfExtents:{x:.8,y:.2,z:.45}});}else if(p.kind===4){if(this.env.terrain.generation===5&&this.env.worldRevision>=6){result.push({position:{x:p.position.x-.45,y:p.position.y+.78,z:p.position.z-.89},halfExtents:{x:1.225,y:.615,z:.06}},{position:{x:p.position.x-1.30,y:p.position.y+.78,z:p.position.z+1.13},halfExtents:{x:.375,y:.615,z:.06}},{position:{x:p.position.x+.40,y:p.position.y+.78,z:p.position.z+1.13},halfExtents:{x:.375,y:.615,z:.06}},{position:{x:p.position.x-.45,y:p.position.y+2.12,z:p.position.z+.12},halfExtents:{x:1.325,y:.085,z:1.425}});}else result.push({position:{x:p.position.x-.45,y:p.position.y+.78,z:p.position.z+.12},halfExtents:{x:1.25,y:.7,z:1.02}});}else if(p.kind===5){result.push(...this.generatedWreckSides);result.push({position:{x:p.position.x-.15,y:p.position.y+.34,z:p.position.z},halfExtents:{x:3.7,y:.38,z:.78}},{position:{x:p.position.x+1.48,y:p.position.y+1.05,z:p.position.z+.32},halfExtents:{x:.82,y:.38,z:.46}});if(this.env.terrain.generation===5&&this.env.worldRevision>=6){result.push({position:{x:p.position.x-.25,y:p.position.y+1.23,z:p.position.z},halfExtents:{x:2.55,y:.06,z:.725}});for(const x of [-1.955,-1.005]){result.push({position:{x:p.position.x+x,y:p.position.y+1.44,z:p.position.z+.52},halfExtents:{x:.125,y:.15,z:.04}},{position:{x:p.position.x+x,y:p.position.y+2.60,z:p.position.z+.52},halfExtents:{x:.125,y:.54,z:.04}});}result.push({position:{x:p.position.x-1.48,y:p.position.y+2.20,z:p.position.z-.42},halfExtents:{x:.6,y:.91,z:.04}},{position:{x:p.position.x-2.04,y:p.position.y+2.20,z:p.position.z+.04},halfExtents:{x:.04,y:.91,z:.48}},{position:{x:p.position.x-.92,y:p.position.y+2.20,z:p.position.z-.34},halfExtents:{x:.04,y:.91,z:.24}},{position:{x:p.position.x-.92,y:p.position.y+2.20,z:p.position.z-.005},halfExtents:{x:.04,y:.91,z:.11}},{position:{x:p.position.x-.92,y:p.position.y+2.20,z:p.position.z+.415},halfExtents:{x:.04,y:.91,z:.13}},{position:{x:p.position.x-1.48,y:p.position.y+3.20,z:p.position.z+.04},halfExtents:{x:.74,y:.065,z:.59}});}}else if(p.kind===6){result.push({position:{x:p.position.x,y:p.position.y+.83,z:p.position.z+.9},halfExtents:{x:3.15,y:.12,z:2.1}});}else if(p.kind===7){result.push({position:{x:p.position.x,y:p.position.y+5.2,z:p.position.z},halfExtents:{x:.2,y:5.2,z:.2}});}else if(p.kind!==3)result.push({position:{x:p.position.x,y:p.position.y+1.2,z:p.position.z-1.6},halfExtents:{x:2.2,y:1.2,z:.12}});}return result;}
+  collisionBoxes():CollisionBox[]{
+    const result:CollisionBox[]=[];
+    for(const p of this.pois){
+      if(p.kind===1){
+        result.push({position:{x:p.position.x+.8,y:p.position.y+.23,z:p.position.z-.7},halfExtents:{x:.8,y:.2,z:.45}});
+        result.push({position:{x:p.position.x-.75,y:p.position.y+.16,z:p.position.z+.7},halfExtents:{x:.62,y:.12,z:.35}});
+        result.push({position:{x:p.position.x-2.15,y:p.position.y+4.2,z:p.position.z+.35},halfExtents:{x:.36,y:4.22,z:.2}});
+        for(const [x,z,rotation] of [[1.25,1.05,.1],[2.15,.2,-.08],[-.25,2.4,.18]] as const)result.push({position:{x:p.position.x+x,y:p.position.y+.03,z:p.position.z+z},halfExtents:{x:.32,y:.42,z:.32},rotation});
+      }
+      else if(p.kind===4){
+        if(this.env.terrain.generation===5&&this.env.worldRevision>=6){
+          result.push({position:{x:p.position.x-.45,y:p.position.y+.78,z:p.position.z-.89},halfExtents:{x:1.225,y:.615,z:.06}},{position:{x:p.position.x-1.30,y:p.position.y+.78,z:p.position.z+1.13},halfExtents:{x:.375,y:.615,z:.06}},{position:{x:p.position.x+.40,y:p.position.y+.78,z:p.position.z+1.13},halfExtents:{x:.375,y:.615,z:.06}},{position:{x:p.position.x-.45,y:p.position.y+2.12,z:p.position.z+.12},halfExtents:{x:1.325,y:.085,z:1.425}});
+          result.push({position:{x:p.position.x-.48,y:p.position.y+.35,z:p.position.z+.12},halfExtents:{x:.46,y:.35,z:.23}});
+          result.push({position:{x:p.position.x+1.72,y:p.position.y+2.25,z:p.position.z+.38},halfExtents:{x:.11,y:2.1,z:.11}});
+        }else result.push({position:{x:p.position.x-.45,y:p.position.y+.78,z:p.position.z+.12},halfExtents:{x:1.25,y:.7,z:1.02}});
+      }else if(p.kind===5){
+        result.push(...this.generatedWreckSides,...this.generatedWreckDetailCollisions);
+        result.push({position:{x:p.position.x-.15,y:p.position.y+.34,z:p.position.z},halfExtents:{x:3.7,y:.38,z:.78}});
+        // Two separate cargo proxies match the visible container dimensions;
+        // the former half-sized boxes let the player enter solid cargo walls.
+        result.push(
+          {position:{x:p.position.x+1.05,y:p.position.y+1.08,z:p.position.z-.35},halfExtents:{x:1.55,y:.75,z:.82},rotation:-.04},
+          {position:{x:p.position.x+2.25,y:p.position.y+1.08,z:p.position.z+.35},halfExtents:{x:1.55,y:.75,z:.82},rotation:.06},
+        );
+        if(this.env.terrain.generation===5&&this.env.worldRevision>=6){
+          // The tilted deck crate is solid salvage, not a walk-through visual prop.
+          result.push({position:{x:p.position.x+.45,y:p.position.y+2.72,z:p.position.z-.65},halfExtents:{x:1.05,y:.72,z:.82},rotation:-.13,rotationZ:.17});
+          // The exhaust, bollards and broken rails are large visible metal
+          // fixtures on the Revision-6 wreck and should not be walk-through.
+          result.push({position:{x:p.position.x-2.24,y:p.position.y+1.65,z:p.position.z-.2},halfExtents:{x:.14,y:.36,z:.14}});
+          result.push({position:{x:p.position.x-2.24,y:p.position.y+2.02,z:p.position.z-.2},halfExtents:{x:.28,y:.07,z:.28}});
+          for(const x of [-3.15,3.62])result.push({position:{x:p.position.x+x,y:p.position.y+1.42,z:p.position.z+.68},halfExtents:{x:.15,y:.37,z:.15}});
+          for(const x of [-3.15,-2.55,2.8,3.45])result.push({position:{x:p.position.x+x,y:p.position.y+1.48,z:p.position.z+.02},halfExtents:{x:.075,y:.72,z:.075},rotationZ:x<0?-.19:.14});
+          // The exposed cargo derrick is a solid landmark. Keep its collider
+          // aligned with the rendered leaning mast; legacy wreck layouts stay intact.
+          result.push({position:{x:p.position.x+.72,y:p.position.y+8.75,z:p.position.z+.36},halfExtents:{x:.15,y:8.4,z:.15},rotationZ:-.11});
+          result.push({position:{x:p.position.x-.25,y:p.position.y+1.23,z:p.position.z},halfExtents:{x:2.55,y:.06,z:.725}});
+          for(const x of [-1.955,-1.005])result.push({position:{x:p.position.x+x,y:p.position.y+1.44,z:p.position.z+.52},halfExtents:{x:.125,y:.15,z:.04}},{position:{x:p.position.x+x,y:p.position.y+2.60,z:p.position.z+.52},halfExtents:{x:.125,y:.54,z:.04}});
+          result.push({position:{x:p.position.x-1.48,y:p.position.y+2.20,z:p.position.z-.42},halfExtents:{x:.6,y:.91,z:.04}},{position:{x:p.position.x-2.04,y:p.position.y+2.20,z:p.position.z+.04},halfExtents:{x:.04,y:.91,z:.48}},{position:{x:p.position.x-.92,y:p.position.y+2.20,z:p.position.z-.34},halfExtents:{x:.04,y:.91,z:.24}},{position:{x:p.position.x-.92,y:p.position.y+2.20,z:p.position.z-.005},halfExtents:{x:.04,y:.91,z:.11}},{position:{x:p.position.x-.92,y:p.position.y+2.20,z:p.position.z+.415},halfExtents:{x:.04,y:.91,z:.13}},{position:{x:p.position.x-1.48,y:p.position.y+3.20,z:p.position.z+.04},halfExtents:{x:.74,y:.065,z:.59}});
+        }
+      }else if(p.kind===6){
+        result.push({position:{x:p.position.x,y:p.position.y+.83,z:p.position.z+.9},halfExtents:{x:3.15,y:.12,z:2.1}});
+        if(this.env.terrain.generation===5&&this.env.worldRevision>=6)result.push(
+          {position:{x:p.position.x-1.45,y:p.position.y+1.44,z:p.position.z+.2},halfExtents:{x:.4,y:.45,z:.36}},
+          {position:{x:p.position.x+2.62,y:p.position.y+1.75,z:p.position.z-1.08},halfExtents:{x:.09,y:.73,z:.09}},
+          {position:{x:p.position.x+2.2,y:p.position.y+4.3,z:p.position.z-.1},halfExtents:{x:.10,y:3.6,z:.10}},
+          {position:{x:p.position.x+.78,y:p.position.y+1.17,z:p.position.z+.23},halfExtents:{x:.61,y:.22,z:.41}},
+        );
+      }
+      else if(p.kind===7){
+        // Match the three visible ridge-tower legs instead of a phantom center post.
+        // Keep the live colliders aligned with the authored leg lean, rather than
+        // widening their footprints or blocking the space between the tower feet.
+        result.push(
+          {position:{x:p.position.x-1.45,y:p.position.y+5.2,z:p.position.z-1},halfExtents:{x:.08,y:5.2,z:.08},rotationZ:-.19},
+          {position:{x:p.position.x+1.45,y:p.position.y+5.2,z:p.position.z-1},halfExtents:{x:.08,y:5.2,z:.08},rotationZ:.19},
+          {position:{x:p.position.x,y:p.position.y+5.2,z:p.position.z+1.55},halfExtents:{x:.08,y:5.2,z:.08}},
+          {position:{x:p.position.x+2.45,y:p.position.y+.74,z:p.position.z+.15},halfExtents:{x:.44,y:.67,z:.38}},
+        );
+        if(this.env.terrain.generation===5&&this.env.worldRevision>=6){
+          // These ten visible X-braces are solid steel members; keeping their
+          // tilted thin proxies prevents walking through the tower lattice.
+          for(let y=1.5;y<10;y+=2.1)for(const direction of [-1,1])result.push({
+            position:{x:p.position.x,y:p.position.y+y,z:p.position.z},
+            halfExtents:{x:1.6,y:.0375,z:.0375},rotationZ:direction*(.35+(y%2)*.24),
+          });
+        }
+      }
+      else if(p.kind===0){
+        result.push({position:{x:p.position.x,y:p.position.y+1.2,z:p.position.z-1.6},halfExtents:{x:2.2,y:1.2,z:.12}});
+        if(this.env.terrain.generation===5&&this.env.worldRevision>=6)result.push(
+          {position:{x:p.position.x+1.05,y:p.position.y+.78,z:p.position.z-.55},halfExtents:{x:1.18,y:.12,z:.72}},
+          {position:{x:p.position.x+.94,y:p.position.y+1.08,z:p.position.z-.55},halfExtents:{x:.29,y:.24,z:.29}},
+        );
+      }
+      else if(p.kind===2){
+        result.push({position:{x:p.position.x,y:p.position.y+1.2,z:p.position.z-1.6},halfExtents:{x:2.2,y:1.2,z:.12}});
+        if(this.env.terrain.generation===5&&this.env.worldRevision>=6){
+          result.push({position:{x:p.position.x+.55,y:p.position.y+.88,z:p.position.z-.43},halfExtents:{x:.775,y:.05,z:.425}});
+          for(let i=0;i<3;i++)result.push({position:{x:p.position.x+3,y:p.position.y+.35,z:p.position.z+i*.7},halfExtents:{x:.5,y:.35,z:.25}});
+          result.push({position:{x:p.position.x-1.35,y:p.position.y+.55,z:p.position.z+.62},halfExtents:{x:.43,y:.525,z:.07}});
+        }
+      }
+      else if(p.kind!==3)result.push({position:{x:p.position.x,y:p.position.y+1.2,z:p.position.z-1.6},halfExtents:{x:2.2,y:1.2,z:.12}});
+    }
+    return result;
+  }
   dispose(){this.group.traverse(o=>{if(o instanceof T.Mesh&&o.geometry!==this.relayMast&&o.geometry!==this.relayDish)o.geometry.dispose();});for(const material of this.generatedAssetMaterials)disposeMaterialTextures(material);this.generatedAssetMaterials.clear();this.group.removeFromParent();this.relayMast.dispose();this.relayDish.dispose();[this.wood,this.metal,this.rust,this.paint,this.chartPaper,this.glass,this.display,this.bridgeDisplay,this.bridgeLamp,this.cloth,this.stormCloth,this.sludge,this.road].forEach(disposeMaterialTextures);}
 }
 

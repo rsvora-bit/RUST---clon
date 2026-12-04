@@ -2260,3 +2260,275 @@ Původní BEFORE z 2026-09-12 zachován v `.npm-cache/graphics-v080/before/`; p�
 - `npm run test:browser`: gameplay regression passed movement/jump/crouch, gathering, inventory operations, crafting, building/door/collider persistence and LOW/MEDIUM/HIGH rendering samples; zero browser errors.
 - The first Recycler browser probe exposed stale test selectors, not a gameplay defect: StationUI's live title is `RECYCLER`, and HUD wet/cold/toxic pills now also carry `data-status`. Updated the harness to assert the real panel title, scope processing selectors to station `<p>` elements, and support screenshot suppression. Rerun `npm run test:salvage`: **21/21 PASS**, including input rules, processing/output, active-job save/reload, no duplicate output, Lost Pack recovery, build/Furnace regression and exactly two persistent world Recyclers; zero console errors.
 - Performance comparison is recorded above. No game save format or world-generation identity changed in these QA/script fixes. Current release remains v0.11.0 until the goal-by-goal audit and remaining final gates pass.
+
+## v0.14 continuation — outcrop material checkpoint — 2026-10-08
+
+- Latest branch before this correction: `codex/v0.14.2-water-weather`, `cbdb67a1c892b13cb156708ad544b7a7fab28d3f`, matching `origin/codex/v0.14.2-water-weather`.
+- Corrected Revision-6 instanced rock tint from overly low linear lightness (`0.18–0.28`) to deterministic, biome-aware `0.66–0.78` tint, preserving subtle alpine/arid/temperate hue differences and allowing existing PBR albedo/facet detail to read. Legacy worlds unchanged.
+- Files changed: `src/world/materials.ts`, `src/rendering/environment.ts`, `tests/rock-geometry.test.ts`, `POLISH-STATUS.md`, `RESUME-CHECKPOINT.md`.
+- Validation: targeted rock/terrain material tests **17/17 PASS**; `npm run build` **PASS**; `npm run test:assets:world` **PASS** (31 GLBs + 31 proxy sidecars, all three LODs and within size limit).
+- Next: inspect additional surface/material issues with targeted evidence, then proceed through the broader asset/physical audit, environment visuals, and final full QA. Current weighted estimate is **about 33%**; release gates remain incomplete. Keep working on the existing branch and leave user-created untracked ` 2` files and `artifacts/` untouched.
+
+## v0.14 continuation — Revision-6 rock relief checkpoint — 2026-10-08
+
+- Added low-amplitude derivative relief for Revision-6 stone using the existing world-space triplanar albedo sample. This keeps microdetail consistent as instanced boulders vary in scale without new textures or draw calls; legacy stone keeps its existing shader path.
+- Validation: focused rock/material tests **13/13 PASS**; production build **PASS** (existing chunk-size advisory); headless SwiftShader New Game reached gameplay with zero page/console errors. No screenshots captured; local Vite server stopped.
+- Latest prior checkpoint is `6c2c1faa705066de7c9690140b78135c35b53ca3` on `codex/v0.14.2-water-weather`; this relief change is currently uncommitted and must be committed/pushed after the normal diff/status check. Leave user-created untracked ` 2` files and `artifacts/` untouched.
+- Next: continue the visual/physical audit across remaining world assets and surfaces; do not bump version, tag, merge, or alter Pages until full release evidence is available. Overall weighted estimate: **about 34%**.
+
+- Follow-up to the Revision-6 rock relief checkpoint: removed the remaining scale-stretched local UV normal map from weather-enabled Revision-6 stone materials and dispose its texture immediately; legacy stone still uses the local normal map. Targeted material/terrain/rock tests **20/20 PASS**, build PASS, headless WebGL New Game reached `playing` with no browser errors. This follow-up is currently uncommitted; next run `git diff --check`, commit only `src/world/materials.ts`, `tests/weather-materials.test.ts`, and checkpoint notes, then push the same feature branch. Screenshots disabled and Vite stopped.
+
+- Revision-6 forest deadfall now uses `terrainContactOffset` on the transformed shared log mesh instead of a fixed center lift. Added a curved-slope test requiring the lowest transformed vertex to remain at the 2.5 cm contact embed. Focused environment/foliage/world-art tests **71/71 PASS**, build PASS, diff check PASS. This worktree change needs a normal checkpoint commit/push before continuing; no screenshot or save changes.
+
+## Latest continuation — Breakwater prop orientation and grounding — 2026-10-08
+
+- The previous pending work above was already checkpointed before this continuation; authoritative current branch `codex/v0.14.2-water-weather` is synchronized with origin at `b197455`. New commits: `7863d92`, `779abfd`, `b197455`.
+- Fixed Blender exporter transform loss. Driftwood is again authored horizontally (3.15 m long × 0.41 m high rather than 3.15 m vertical). The Breakwater salvage crate base now begins at +0.02 m instead of −0.39 m. Corresponding GLBs/proxies and verifier checks are updated.
+- Verification: world asset verifier **31/31 GLBs + 31/31 proxies PASS**; `npm test` **563/563 across 58 files PASS**; `npm run build` PASS (existing Vite chunk advisory); screenshot-free `npm run test:world-art` **91 checks PASS**, including v0.9.0/v0.9.1 saves, four presets, weather/camera sweep, and deterministic save/reload with zero browser/WebGL errors. Local Vite server stopped.
+- Full exporter regeneration audit found no other geometry change worth keeping; `small_rock_a.glb` binary-only change with identical bounds was restored. Main, tags, release and Pages unchanged. iCloud ` 2` files and `artifacts/` untouched.
+- Overall weighted objective estimate: **about 38%**; goal remains active and release gates are not met. Next: continue the broader asset/material/physical audit and implement another high-impact demonstrated issue. Do not restart or create a new branch.
+
+## v0.14 continuation — F3 asset cycling for physical QA — 2026-10-08
+
+- Added Testing Mode-only `NEXT ROCK`, `NEXT TREE`, `NEXT SHIPWRECK`, `NEXT STATION`, and `NEXT MAJOR PROP` controls to F3. Targets are sourced from existing deterministic outcrop/tree instances, shipwreck POIs, station save state, and landmark collision proxies. Cycling changes only the temporary player position and a session-local index; no generation, gameplay, or save data changes.
+- Changed `src/app/GameApp.ts`, `src/ui/UI.ts`, `scripts/testing-mode-qa.mjs`, and this checkpoint. `POLISH-STATUS.md` records the corresponding milestone. No version metadata or generated build files are included.
+- Validation: targeted collision/world-art tests **49/49 PASS**; full `npm run test:testing-mode` **PASS** with distinct rock/tree cycles, target buttons, unchanged save bytes under the test save lock, and zero browser/page errors; `npm run build` PASS (existing >500 kB chunk advisory); `git diff --check` PASS. No screenshots captured; Vite stopped.
+- Current overall estimate: approximately **50%**. Next: continue substantive material/world-fidelity implementation and physical audit; do not bump version or release until the full checklist and release gates pass.
+# Resume checkpoint — 2026-10-08 — v0.14 terrain and stone PBR pass
+
+- Branch: `codex/v0.14.2-water-weather`, started from and previously synchronized at `309476d4aab3a3ecf4478da8872f35ec40022975`.
+- Changed `src/world/materials.ts`: Rev6 terrain blends material roughness across sand/wet sand, rock, grass/dry grass, snow, marsh and moss using existing surface/climate fields. Legacy revisions preserve old response. Stone microdetail has more fine-scale relief/roughness, a moderated triplanar albedo multiplier, and shader cache key v2.
+- Changed `tests/terrain-materials.test.ts` and `tests/weather-materials.test.ts` to assert the new surface roughness and cache key.
+- Updated `POLISH-STATUS.md`. No save schema, generation layout, version metadata, or production release content changed.
+- Validation: focused terrain/environment tests **41/41 PASS**; complete `npm test` **569/569 PASS across 58 files**; `npm run build` **PASS** (existing Vite large-chunk advisory); deterministic local New Game reached `playing` with zero page/console errors. Screenshot-free `npm run test:world-art` **91/91 PASS**, zero errors; it confirmed v0.9.0/v0.9.1 save compatibility, Rev6 materials/rocks/vegetation/shore assets, preset behavior, camera sweep, and deterministic save/reload. One temporary gameplay frame is at `/tmp/tideland-v14-pbr-final.png`.
+- Current estimate: approximately **51%**. Pale, faceted exposed rocks remain visible in the inspected gameplay frame; this pass improves material response but does not complete rock-shape visual acceptance. Remaining major areas include broader terrain/rock/tree/grass/shore/sky/weather art, complete physical/visual QA, matched performance, and final test/release gates.
+- The material checkpoint was committed and pushed as `b1ca51f77ba160786112d725ef45c56d3f80177f`. The world-art harness completed successfully; `git diff --check` and the post-QA production build pass. Preserve all untracked iCloud ` 2` duplicates and `artifacts/`; never touch `main`, tags, release, or production Pages in this unfinished task.
+
+## Physical QA continuation — authored large boulders — 2026-10-08
+
+- `npm run test:rock-collision` exercised actual player movement in a live Revision-6 browser world. All four sides of `large_boulder_a`, `large_boulder_b`, and `large_boulder_c` blocked the player (**12/12 approaches**); zero application errors.
+- This confirms major boulder side collision and complements `test:world-art`'s stable-collider/LOD assertions. It does not yet establish collision quality for coastal/alpine/cliff rocks, shipwreck structures, stations, barrels/crates or other solid props.
+- No application files changed in this QA-only step. Append result to project status and checkpoint, then make a docs-only checkpoint commit on the existing branch. Preserve user untracked files and keep main/release/tag/Pages untouched.
+
+## Continuation — instanced cliff outcrops — 2026-10-08
+
+- Branch remains `codex/v0.14.2-water-weather`. `main` and release state are unchanged. This continuation started from committed checkpoint `98231a0` plus the relevant uncommitted files listed below; iCloud duplicates ending in ` 2` and `artifacts/` remain user data and must not be staged or changed.
+- `src/rendering/environment.ts` now uses the existing `cliff_slab_a` / `cliff_slab_b` authored assets in deterministic Rev6 instanced clusters on steep elevated rocky/alpine terrain. It adds one stable collider per slab, seats transformed geometry into the slope, and switches visual LOD by quality preset without changing collision bounds.
+- `src/app/GameApp.ts` loads the two assets and exposes cliff placement/collider/LOD diagnostics to Testing Mode QA. `scripts/rock-collision-qa.mjs` checks the high-slope placement, groups of at least three, one collider per instance, all four LOD settings, and actual movement against all authored boulders. `scripts/world-art-qa.mjs` checks cliff presence, determinism and fixed collision bounds across presets/save reload.
+- Targeted tests: **88/88 PASS**. Production build: **PASS** with the existing Vite large-chunk advisory. `npm run test:rock-collision`: **PASS** for 20 cliff instances/colliders and 12/12 boulder approaches; zero application errors. Script syntax and `git diff --check`: **PASS**. One diagnostic screenshot of the earlier wider cluster prompted tightening the formation radius; after tightening, live QA confirms grouped instances, but a fresh visual review remains outstanding.
+- Current uncommitted project changes to checkpoint: `src/rendering/environment.ts`, `src/app/GameApp.ts`, `scripts/rock-collision-qa.mjs`, `scripts/world-art-qa.mjs`, `POLISH-STATUS.md`, and this file. Stage only these paths. Commit and push only to `codex/v0.14.2-water-weather`.
+- Estimated overall v0.14 objective progress: **about 52%**. Continue with the next demonstrated world-fidelity/physical inconsistency, then broaden visual and performance QA. Do not bump version, merge, tag, create a release, or alter Pages until all release requirements are evidenced.
+- Physical QA follow-up extends `scripts/rock-collision-qa.mjs` to find a clear, walkable approach to an authored cliff slab, exclude neighboring rocks/trees from the test path, and verify actual player movement stops at the `cliff_slab_a` collider. Live browser result: the player remained outside its bounds on a walkable mountain slope; all 12 boulder approaches still pass; zero app errors. This script-only follow-up is uncommitted; stage it alone for the next checkpoint commit after `node --check` and `git diff --check`.
+
+## Continuation — live rock resource node collision — 2026-10-08
+
+- Latest committed/pushed checkpoint before this follow-up: `bfefdd0` on `codex/v0.14.2-water-weather`; `origin/codex/v0.14.2-water-weather` matched. Main/release/tags/Pages remain unchanged. Preserve all untracked iCloud ` 2` duplicates and `artifacts/`.
+- Extended `src/rendering/environment.ts` and `src/app/GameApp.ts` with an explicit Testing Mode snapshot of rock-resource collider bounds keyed by resource type and node identity. No gameplay or save data changes.
+- Extended `scripts/rock-collision-qa.mjs` to find uncontested walkable approaches and push the live player into `stone`, `metal`, `sulfur`, and `hqmetal` node colliders. Browser result: all four resource node types blocked the player; an authored cliff slab blocked; all four quality LODs retained fixed cliff bounds; 12/12 large-boulder approaches blocked; 20 cliff slabs had stable colliders; zero application errors.
+- Validation: focused `tests/environment-visuals.test.ts` + `tests/collision-bounds.test.ts`: **40/40 PASS**; `npm run build`: **PASS** (existing Vite large-chunk advisory); `npm run test:rock-collision`: **PASS**; `node --check scripts/rock-collision-qa.mjs` and `git diff --check`: **PASS**. Full unit suite last passed 569/569 immediately before this focused QA API addition.
+- Current uncommitted files: `src/rendering/environment.ts`, `src/app/GameApp.ts`, `scripts/rock-collision-qa.mjs`, `POLISH-STATUS.md`, and this checkpoint. Stage only these files and checkpoint/push only to `codex/v0.14.2-water-weather`.
+- Overall estimate remains approximately **52%**. Continue the asset/material and physical audit across shipwrecks, stations and major props; then return to broad visual fidelity, performance and final release verification. Do not bump the release or touch main/tag/Pages before the full completion gates pass.
+
+## Continuation — upright cliff slab visual fix — 2026-10-08
+
+- Current branch: `codex/v0.14.2-water-weather`; base/main and release state remain unchanged. The last committed checkpoint was `3d672ac`; the current continuation contains a targeted cliff-orientation correction and QA updates.
+- Root cause: cliff slabs used a surface-normal alignment quaternion. On steep terrain that laid the ledge geometry down. `src/rendering/environment.ts` now applies yaw around world-up, exposes the instance up vector in Testing Mode, and retains the slope contact adjustment plus stable Rapier collider. `scripts/rock-collision-qa.mjs` asserts upright orientation and follows the terrain profile during the real player collision approach.
+- Focused visual/collision tests: **88/88 PASS**. `npm run build`: **PASS** (existing Vite bundle-size advisory). `npm run test:rock-collision`: **PASS**, including 20 cliff colliders, upright checks, player blocked by cliff, all four resource rock types, 12/12 large-boulder approaches, four LODs, and zero browser errors. One targeted `/tmp` screenshot was inspected; the wider mountain horizon remains visibly procedural and is still open.
+- Latest screenshot attempt initially used an unavailable `playwright` import and timed out before app startup; it made no project changes. A corrected `playwright-core` run succeeded and produced the inspected temporary image.
+- Files changed for this checkpoint: `src/rendering/environment.ts`, `scripts/rock-collision-qa.mjs`, `POLISH-STATUS.md`, and this file. Preserve the untracked iCloud ` 2` duplicates and `artifacts/`; stage only those four paths. Run one final diff check, commit, push only to this existing feature branch, verify remote SHA, then continue v0.14 work. Overall completion remains approximately **52%**. Do not bump version, merge, tag, create a release, or alter Pages.
+
+## Continuation — distant mountain haze ordering — 2026-10-08
+
+- The previous orientation checkpoint is committed and pushed as `7cd86b892f2895d7e73401963997f095f54c9080` on `codex/v0.14.2-water-weather`.
+- Auditing the three Rev6 horizon layers found distance haze reversed: layer 2 is physically farthest (larger radius), but the formula assigned it the least daytime mist. `src/world/atmosphere.ts` now scales mist with the layer's true distance; `tests/environment-visuals.test.ts` checks the far layer lies closer to fog color than the near layer.
+- Focused tests: **62/62 PASS** across `environment-visuals` and `world-art`; `npm run build`: **PASS** (existing bundle-size advisory). No changes to world layout, weather simulation, gameplay or save data. The larger horizon art remains open.
+- Stage only `src/world/atmosphere.ts`, `tests/environment-visuals.test.ts`, `POLISH-STATUS.md` and this file. Commit/push the validated checkpoint to the existing feature branch, then continue visual fidelity work. Overall estimate remains about **52%**; no release actions.
+
+## v0.14 continuation — climate-specific fractured rocks — 2026-10-08
+
+- Existing branch: `codex/v0.14.2-water-weather`; prior pushed HEAD was `8d36081dcca6419aec73c3fe8797a485fe731a11`. No main/release/tag/Pages changes.
+- Revision-6 outcrop instances now pick one of three general authored rocks, a coastal rock for warm low coasts, or an alpine rock for cold/high exposed terrain. Selection uses the existing seeded roll, preserving deterministic random consumption; legacy revisions retain their three original batches. Instancing, LOD selection and proxy colliders remain in place.
+- Tracked files changed: `src/rendering/environment.ts`, `src/app/GameApp.ts`, `tests/world-art.test.ts`, `scripts/rock-collision-qa.mjs`, `scripts/tree-culling-qa.mjs`, `scripts/world-art-qa.mjs`, `POLISH-STATUS.md`, and this checkpoint.
+- Validation: focused suite **90/90 PASS**; `npm run build` **PASS** with existing Vite large-chunk advisory; screenshot-free `test:tree-culling` **PASS** (727 visible trees, 192 outcrops across five batches, no browser/WebGL errors); `test:rock-collision` **PASS** (all four resource node types, cliff collision, all four LOD presets, 20/20 live approaches for five rock variants); `git diff --check` **PASS**. Dev server stopped.
+- Working tree also contains untracked iCloud-suffixed ` 2` duplicates and `artifacts/`; preserve them and do not stage. Stage only the eight tracked paths above, commit and push only to this existing branch, then verify remote branch SHA.
+- Overall v0.14 remains approximately **52%** and is not release-ready. Next continue substantive visual/physical work across remaining world assets and surfaces, followed by broad matched performance and full release QA. Do not bump version, merge, tag, create a release, or alter Pages.
+- Follow-up `TIDELAND_QA_SCREENSHOTS=0 npm run test:world-art`: **97/97 PASS**, with both archived save fixtures retaining world/POI/road/resource/inventory/structure/player state; Rev6 climate rock batches; four graphics presets; storm/camera sweep; deterministic reload; zero browser errors. Local dev server stopped after QA.
+
+## v0.14 continuation — lower mountain saddles and stronger hero peak — 2026-10-08
+
+- `src/world/horizon.ts` now lowers Rev6 ridge baseline and strengthens its hero peak, creating more contrast between the existing deterministic massif groups without adding geometry, draw calls or changing legacy horizon generation. `tests/environment-visuals.test.ts` verifies lower inner-valley geometry versus legacy. **63/63** focused environment/world-art tests and production build pass; existing bundle-size advisory remains.
+- A separate trial tree collision browser probe did not find a valid level approach in the selected seed. Its initial descent passed beneath the trunk, so it was a flawed probe and did not establish a game bug. The temporary script/API experiment was removed; tree collision still needs a controlled approach before claiming coverage.
+- Current v0.14 branch `codex/v0.14.2-water-weather` is last pushed at `0eaaa1789d05f1a00bf955f337094aa8ffd9d74a`; this mountain block remains uncommitted pending final diff validation. Preserve user-created iCloud ` 2` files and `artifacts/`. Do not alter main, release, tags or Pages.
+
+## v0.14 continuation — live tree collider validation — 2026-10-08
+
+- Added screenshot-free `npm run test:tree-collision` to `package.json` and `scripts/tree-collision-qa.mjs`. It uses the existing deterministic Testing Mode world, finds near-level unobstructed approaches, freezes the normal game tick, and checks actual Rapier controller movement against trunk proxies.
+- Result: **9 authored tree species passed** (0, 1, 2, 3, 4, 5, 7, 8, 9); player was blocked at each tested trunk side; zero browser/WebGL errors. Other initial test-probe attempts were discarded as invalid because the route descended below the trunk or ran into a second tree; no source gameplay bug was found.
+- Latest previously pushed commit: `8e1aa5a52262a4c44accb4324af650a87a96df08`. This new QA block is pending a focused syntax/run check (passed) and must be committed/pushed to the same branch. Preserve untracked iCloud ` 2` duplicates and `artifacts/`.
+
+## v0.14 continuation — Breakwater hull live collision QA — 2026-10-08
+
+- Added `worldCollisionBoxesForTest()` to the existing local Testing Mode bridge and added `npm run test:shipwreck-collision` (`scripts/shipwreck-collision-qa.mjs`). The probe locates the lower hull/deck proxy, finds unobstructed near-level sides, pauses the normal game tick, and moves the live Rapier character controller into the proxy.
+- Result: **4/4 clear Breakwater hull approaches blocked**, zero browser/WebGL errors. `node --check` passed and `npm run build` passed with the existing Vite chunk-size advisory; local Vite server stopped.
+- Along with `test:tree-collision` (9 authored tree species) and `test:rock-collision` (five boulder variants, cliff slab and four resource-node types), this adds repeatable live evidence for several major solid world asset families. Other stations, props and wreck upper structures still need audit.
+
+## Authoritative resume state — 2026-10-08 — after live hull collision QA
+
+- Branch: `codex/v0.14.2-water-weather`. Current local HEAD and origin branch HEAD: `ee57ef7e94b7a37d5e72ce06d0af4fc52269df46` (also verified after `git fetch origin`). Main, release tags, GitHub Release and Pages are unchanged.
+- Since earlier entries in this file, commit `808b40c` added five instanced climate-aware rock variants; `0eaaa17` recorded **97/97** screenshot-free world-art checks including archived v0.9.0/v0.9.1 saves and deterministic reload; `8e1aa5a` strengthened Rev6 mountain silhouette valleys without additional geometry; `63f0d6e` added live trunk collision QA (**9 species pass**); `ee57ef7` added live Breakwater lower-hull collision QA (**4 approaches pass**).
+- Latest focused validation: environment/world-art tests **63/63 PASS**; production build **PASS** (existing Vite chunk-size advisory); `test:tree-collision` **PASS**, `test:shipwreck-collision` **PASS**, `test:rock-collision` **PASS**, `test:tree-culling` **PASS**, full `test:world-art` **97/97 PASS**. Browser/WebGL errors: zero in these probes. Vite stopped. The complete unit suite is intentionally deferred to final validation.
+- Overall v0.14 estimate: **about 54%**. Still open: physical audit for remaining wreck upper geometry, stations and props; larger visual fidelity work across terrain/rocks/vegetation/water/sky/weather/station details; matched real-hardware performance; then complete tests, documentation/versioning, CI, immutable tag, release, and Pages verification.
+- `git status` has only untracked user/iCloud data ending in ` 2` plus `artifacts/`; no tracked modifications remain. Do not stage or alter those files. Continue on this same branch, and do not bump version, merge, tag, create a release, or alter Pages until the full checklist passes.
+
+## v0.14 continuation — upper Breakwater derrick collision — 2026-10-08
+
+- Rozšířil jsem `scripts/shipwreck-collision-qa.mjs`: kromě čtyř near-level živých přístupů na dolní trup nyní hledá šikmý horní stožár a testuje ho ve výšce mimo kolizní rozsah paluby. Kolizní cesta je izolovaná od ostatních POI proxy.
+- Výsledek live QA: dolní trup **4/4** přístupů blokuje hráče, horní derrick mast také blokuje hráče, browser/WebGL errors **0**. `node --check` PASS; produkční build PASS (dosavadní Vite chunk advisory); Vite server ukončen. Změněn pouze QA script a tento checkpoint.
+
+## v0.14 continuation — station collision regression — 2026-10-08
+
+- Continued on `codex/v0.14.2-water-weather` from synchronized checkpoint `b28f51d387aef2fc1faa4166cdc0a59d1417a409`.
+- Added a live Rapier kinematic-controller test in `tests/station-renderer.test.ts` for six rendered station bodies (storage, furnace, workbench III, recycler, generator, Homestead Beacon), with rotated placements and an isolated flat floor.
+- `npm test -- tests/station-renderer.test.ts`: **14/14 PASS**. `npm run build`: **PASS** (existing Vite large-chunk advisory). `git diff --check`: **PASS**. No screenshots, save changes, runtime changes, or release actions.
+- Stage only the test plus `POLISH-STATUS.md` and this checkpoint; preserve all untracked iCloud ` 2` files and `artifacts/`. Commit and push only to the existing feature branch.
+- Continue the physical audit across low-profile stations, props and wreck structures, then substantive world visual work, matched hardware performance, final suite/release gates. Overall estimate remains approximately **54%**; v0.14 is not release-ready. Main, tags, GitHub Release and Pages are unchanged.
+
+## v0.14 continuation — directional ocean reflection — 2026-10-08
+
+- Started from synchronized feature-branch checkpoint `891e45de049d17d13c91aa4ec052b498b001e9d9` on `codex/v0.14.2-water-weather`.
+- Updated `src/world/atmosphere.ts`: Revision-6 water now approximates directional sky/cloud reflection and a restrained sun response; LOW water quality skips the cloud sample and legacy shading remains unchanged. Added GLSL-source regression coverage in `tests/atmosphere.test.ts`.
+- Validation: `npm test -- tests/atmosphere.test.ts` **5/5 PASS**; `npm run build` **PASS** (existing large-chunk advisory); screenshot-free `npm run test:world` passed current Gen5/revision, biome/road, storm atmosphere, fall damage, Gen5 save/reload, Gen4 legacy reload and zero browser console errors. Dev server stopped; no screenshots captured.
+- Next: commit/push only `src/world/atmosphere.ts`, `tests/atmosphere.test.ts`, `POLISH-STATUS.md`, and this checkpoint to the existing feature branch. Then continue actual environment/material work and physical props audit. Overall estimate approximately **55%**; do not version-bump, merge, tag, release or touch Pages until all v0.14 gates are proven. Preserve user iCloud duplicates and `artifacts/`.
+
+## v0.14 continuation — stable world-space stone projection — 2026-10-08
+
+- Continued on `codex/v0.14.2-water-weather` from the pushed `4c254d70bbf7ef609f1804e7b749c94f7a16c91d` checkpoint.
+- Fixed `src/world/materials.ts`: Rev6 stone albedo triplanar weights now use a world-space transformed normal, aligned with the world-space texture coordinates. Previously the projection weights used the camera-space normal, making the surface blend depend on camera rotation. Legacy local projection is retained through an equivalent local normal. Cache key advanced to v3.
+- Updated `tests/weather-materials.test.ts` to assert instance/world normal transforms, stable projection weights and cache identity. Targeted material/terrain tests **13/13 PASS**; production build **PASS** (existing large-chunk advisory); live screenshot-free `npm run test:rock-collision` compiled/ran the shader, blocked all **20/20** rock approaches across five authored variants, checked 20 cliff colliders and four resource rock types, and reported **0 application errors**. Vite server stopped.
+- Stage only `src/world/materials.ts`, `tests/weather-materials.test.ts`, `POLISH-STATUS.md` and this checkpoint; commit/push only to the existing branch. Overall estimate approximately **56%**; full v0.14 visual/physical scope and release gates remain incomplete. Preserve user iCloud duplicates and `artifacts/`; leave main/tag/Release/Pages unchanged.
+
+## Current continuation — climate-limited rock moss — 2026-10-08
+
+- Branch remains `codex/v0.14.2-water-weather`; starting checkpoint was `8bdee8b7389ff53ba41cce47eed3e5ea920a83e5`, matching origin. Do not touch untracked iCloud ` 2` files or `artifacts/`.
+- `src/world/materials.ts`: added a subtle shader moss response to Rev6 instanced stone, limited to temperate forest/grassland and wetland instance colors, upper-facing textured patches at lower elevations. Existing triplanar fetch is reused; no extra draws/assets. Legacy worlds and arid/coast/alpine/rocky instances keep moss disabled. Shader key is v4.
+- `tests/weather-materials.test.ts`: **6/6 PASS**. `npm run build`: **PASS**, existing Vite chunk-size advisory. Live screenshot-free `npm run test:rock-collision`: **PASS**, five authored rock variants/20 approach sides, cliff colliders, four resource types, all quality tiers; zero application errors. Local Vite server stopped.
+- Pending: review `git diff --check`, stage only `src/world/materials.ts`, `tests/weather-materials.test.ts`, `POLISH-STATUS.md`, `RESUME-CHECKPOINT.md`; commit and push this checkpoint to the same feature branch, verify remote SHA. Then continue the unfinished v0.14 visual and physical QA. Goal estimate remains ~56%; no version bump, main merge, tag, GitHub Release, or Pages deployment.
+- Follow-up full `npm test`: **579/579 PASS (58 files)** after this change.
+- Follow-up screenshot-free `TIDELAND_QA_SCREENSHOTS=0 npm run test:world-art`: **97/97 PASS**, including v0.9.0/v0.9.1 save reload, deterministic Revision-6 roads/POIs/ground decals/forest undergrowth/marsh pools, climate-matched palms/rocks, all four presets, storm lightning, camera sweep, and **0 browser errors**. The Vite server was stopped.
+
+## Current continuation — distance-scaled water shader cost — 2026-10-08
+
+- `src/world/atmosphere.ts`: Rev6 ocean now skips fine finite-difference normals, cloud-reflection noise and rain-ring gradients at distant water; clear weather skips storm-only wave sampling. Near water remains detailed. `tests/atmosphere.test.ts` covers these branches.
+- Verification: atmosphere/settings tests **10/10 PASS**; full suite **580/580 PASS (58 files)**; build **PASS** (existing bundle advisory); screenshot-free `test:world` passed Rev6 world/map/biomes/weather/fall/save reload and Gen4 legacy reload, zero app errors. Screenshot-free matched local ANGLE Metal HIGH 1280×720 seed 731942 at `(0,0)`, uncapped, 240 frames, post-FX on: prior saved snapshot **236.92 FPS / 4.221 ms / 264 draws / 1,981,038 tris / 2,033 nodes**; optimized current **234.22 FPS / 4.269 ms / 272 draws / 2,011,492 tris / 2,033 nodes** (+1.1% frame time). Current boot 3.03s, prepared-game transition 149ms, no errors/precompile timeout. Two pre-optimization runs were 4.75–4.95ms; SwiftShader run was invalid for comparison and excluded. Dev server stopped.
+- Stage only `src/world/atmosphere.ts`, `tests/atmosphere.test.ts`, `POLISH-STATUS.md`, and this checkpoint; commit/push to existing `codex/v0.14.2-water-weather`, verify remote SHA. Continue v0.14 scope afterward. No version bump, merge, tag, GitHub Release or Pages deployment.
+- Extra local ANGLE Metal preset samples (same seed/view, 240 frames, uncapped): LOW **265.39 FPS / 3.768 ms / 197 draws / 844,841 triangles / 2,033 nodes**, menu 3.654s/new-game 143ms, zero errors/precompile timeout; ULTRA **155.61 FPS / 6.426 ms / 286 draws / 7,737,985 triangles / 2,033 nodes**, menu 4.573s/new-game 135ms, zero errors; ULTRA had the existing 2s shader-precompile warning and continued incremental warm-up. `npm run test:highland-relay`: **6/6 PASS**, relay cache interaction/access-card unlock, zero browser/application errors. No screenshots; Vite stopped.
+
+## Current continuation — Tidal Survey Pier deck collision QA — 2026-10-08
+
+- Added `scripts/tidal-pier-collision-qa.mjs` and `test:tidal-pier-collision`. It selects a clear point on the Revision-6 pier deck, performs live Rapier downward movement and verifies the player is grounded on the deck collider without browser errors or screenshots.
+- Result: deck surface **3.200 m**, player settled at **3.225 m**; zero browser/application errors. `npm run build` PASS with existing Vite chunk-size advisory; `node --check` and `git diff --check` PASS; Vite stopped.
+- Pending: stage only `package.json`, `scripts/tidal-pier-collision-qa.mjs`, `POLISH-STATUS.md`, `RESUME-CHECKPOINT.md`; commit/push on `codex/v0.14.2-water-weather`, then continue the open v0.14 work. No version/release/main/tag/Pages actions.
+
+## Current continuation — activate rock moss texture mask — 2026-10-08
+
+- Found and fixed a threshold bug in `src/world/materials.ts`: Rev6 rock moss had a `.48–.68` threshold despite the generated rock albedo sampling in linear space near `.14`, which suppressed the treatment. Threshold is now `.10–.19`; climate/tint, upward-facing and elevation masks remain. Updated `tests/weather-materials.test.ts`.
+- Validation: focused weather/materials tests **6/6 PASS**; production build **PASS** (existing Vite advisory); live ANGLE Metal `npm run test:rock-collision` **PASS** (five authored variants, 20/20 approaches, 20 cliffs, four resource types, zero app errors); server stopped. Pending: diff review/check, stage only source/test/status/checkpoint, commit and push existing branch; continue v0.14 work. No main/release changes.
+- Post-correction full suite: `npm test` **580/580 PASS (58 files)**. The fix is committed/pushed as `a0dc1bd40b79dff84360733042dd60240420326e` to `codex/v0.14.2-water-weather`; `origin` matched after fetch. This checkpoint is synchronized. Continue from the next open v0.14 visual/physical priority; no release actions.
+
+## v0.14 continuation — expanded live station collision audit — 2026-10-08
+
+- Continued on synchronized `codex/v0.14.2-water-weather`; `HEAD` and `origin/codex/v0.14.2-water-weather` were both `186f1e1915390ec29acfcd1f99964be4429a02f5` before this test-only checkpoint. No tracked working changes existed; untracked iCloud ` 2` duplicates and `artifacts/` were preserved.
+- Expanded the live Rapier station collision test to **13 blocking station/container types**, up from six. Geometry containment still covers all 15 station kinds. Campfire and bedroll remain step-over objects; the first exploratory assertion correctly showed they are traversable due to their low profile, so they are excluded from wall-like blocking expectations.
+- `npm test -- tests/station-renderer.test.ts`: **21/21 PASS** after the test scope was corrected. No runtime, gameplay, save, or rendering files changed.
+- Next: run production build and diff checks, commit and push only `tests/station-renderer.test.ts`, `POLISH-STATUS.md`, and `RESUME-CHECKPOINT.md`; then resume visible world/material work. Do not bump release version or touch main/tag/Release/Pages. Goal remains active and incomplete (~56%).
+
+## v0.14 continuation — screenshot-free full pier browser QA — 2026-10-08
+
+- On `codex/v0.14.2-water-weather`, added the shared `TIDELAND_QA_SCREENSHOTS=0` switch to `scripts/tidal-pier-qa.mjs` and raised the page's default action timeout to 150 seconds because the first cold-start attempt exceeded Playwright's 30-second default. No screenshot was generated.
+- `TIDELAND_QA_SCREENSHOTS=0 npm run test:tidal-pier`: **PASS**; Revision-6 seeded pier found, New Game flow reached gameplay, zero application/WebGL errors. `npm run test:tidal-pier-collision`: **PASS**, ground contact at 3.225 m / deck 3.200 m. `npm run test:assets:world`: **PASS**, 31 GLBs + 31 collision proxies + three LODs, all <512 KiB. Dev server stopped.
+- This gives gameplay/collision/asset evidence without imagery. Continue substantive material/world work; full v0.14 remains incomplete (~56%). Do not touch main/release/tag/Pages.
+
+## v0.14 continuation — authored shoreline pebble LODs — 2026-10-08
+
+- Replaced Revision-6 procedural pebble geometry inside the same three `InstancedMesh` batches with the repository’s original `small_rock_a/b/c` GLBs. Material regions retain subtle per-vertex moss/fracture tint; each asset’s LOD0/1/2 is used by HIGH/ULTRA, MEDIUM and LOW. Placement matrices, pebble counts, legacy revisions and draw-call count are preserved; no new colliders or save fields.
+- Added unit coverage for geometry/material-group merging, instance totals, asset identity and LOD selection. `npm test -- tests/world-art.test.ts`: **40/40 PASS**; full `npm test`: **588/588 PASS (58 files)**; `npm run build`: **PASS** with the existing Vite large-chunk advisory; `git diff --check`: **PASS**.
+- Extended `scripts/world-art-qa.mjs` with live assertions for all three pebble batches and each graphics preset. Screenshot-free browser QA passed **102/102 checks**, including archived v0.9.0/v0.9.1 save compatibility, Revision-6 deterministic reload, all four presets, storm/camera rendering and **0 browser/WebGL errors**. Generated QA output remains ignored; no screenshots were captured. The Vite server started for this check was stopped.
+- Pending checkpoint: review and push only the four implementation/test/QA files plus this status and resume record to `codex/v0.14.2-water-weather`. Goal remains incomplete (~56%); no version bump, main merge, tag, GitHub Release or Pages deployment. Preserve untracked iCloud ` 2` files and `artifacts/`.
+
+## v0.14 continuation — compact material-group geometry — 2026-10-08
+
+- Follow-up to `b2b6e38`: indexed authored pebble meshes are expanded once, then sliced to each material group’s referenced vertices before merging. This removes the previous full-position-array duplication per group while keeping material-region tints, the same three instance batches, placement and LODs.
+- The world-art unit regression now asserts a six-group box becomes exactly 36 rendered vertices / 12 triangles rather than carrying unused duplicate vertices. Focused tests: **40/40 PASS**; full suite: **588/588 PASS (58 files)**; production build: **PASS** with the existing large-chunk advisory; `git diff --check`: **PASS**.
+- The screenshot-free browser QA immediately before this geometry-storage optimization passed **102/102** including actual GLB loading, all four LOD presets, legacy save loads and zero browser errors. No further browser run was needed for this representation-only optimization; the focused test checks the sliced vertex/triangle payload.
+- Pending: checkpoint and push only `src/rendering/environment.ts`, `tests/world-art.test.ts`, `POLISH-STATUS.md` and `RESUME-CHECKPOINT.md` to the existing feature branch. The overall v0.14 goal remains incomplete (~56%); release/version/main/tag/Pages are unchanged. Preserve untracked iCloud ` 2` files and `artifacts/`.
+
+## v0.14 continuation — authored harvestable mineral rocks — 2026-10-08
+
+- Replaced the two generic base meshes on each Generation-5 Revision-6 harvestable rock with one mesh selected deterministically from `medium_rock_a/b/c`. The existing stone/ore material and metallic/sulfur vein details remain. LOD0/1/2 now follows ULTRA/HIGH, MEDIUM and LOW. Resource IDs, node positions, save data, original Rapier collider bounds, depletion behavior, and legacy generations are unchanged. The consolidated base also removes one base draw per resource node.
+- Extended F3/world-art diagnostics plus unit and browser regression checks for model identity, node/collider counts, save reload, and all four quality presets. Full `npm test`: **589/589 PASS (58 files)**; production build: **PASS** (existing Vite large-chunk advisory); `git diff --check`: **PASS**. Screenshot-free `npm run test:world`: **25/25 PASS**, including Generation-4 legacy save, Revision-6 save reload and zero application errors. Screenshot-free `npm run test:world-art` on ANGLE Metal: **107/107 PASS**, including archived v0.9.0/v0.9.1 saves, weather/camera rendering, pebbles/resources at LOW–ULTRA and **0 browser/WebGL errors**.
+- Matched local ANGLE Metal benchmark: HIGH, seed `731942`, camera `(0,0)`, 1280×900, uncapped, 240 frames, post-FX on. Before: **202.01 FPS / 4.950 ms / 272 calls / 2,011,492 triangles / 2,033 nodes**. After, repeated twice: **229.6 FPS / 4.356 ms / 260 calls / 2,114,034 triangles / 2,033 nodes**. That is about **12% lower frame time**, **12 fewer draws**, and **5.1% more triangles**; both after runs had zero errors and no precompile timeout. Startup varies with shader warming and is not used as the performance conclusion. No screenshots were captured; Vite was stopped.
+- Pending checkpoint: commit/push the implementation, QA, test and status files only to `codex/v0.14.2-water-weather`. Overall visual/physical overhaul remains incomplete (~56%); no release version bump, main merge, tag, GitHub Release or Pages deployment. Preserve the untracked iCloud ` 2` files and `artifacts/`.
+
+## v0.14 continuation — instanced mountain stone debris — 2026-10-08
+
+- Integrated the existing `broken_stone` GLB into Generation-5 Revision-6 rocky and alpine terrain as deterministic, low-profile fragments around large outcrops. It uses one instanced batch and all authored LODs. It does not change any existing collider, resource node, save field or Generation 1–5 legacy layout.
+- Added diagnostics and tests for asset/LOD behavior, deterministic placement across save reload and all graphics presets. Focused unit tests: **42/42 PASS**; full suite: **590/590 PASS (58 files)**; production build: **PASS** with the known Vite chunk advisory; asset catalog/proxies: **31/31 PASS**; screenshot-free world QA: **25/25 PASS**; screenshot-free ANGLE Metal world-art QA: **109/109 PASS** with zero browser errors; `git diff --check`: **PASS**.
+- No screenshots generated. Matched ANGLE Metal comparison with the previous checkpoint: HIGH, 1280×900, seed `731942`, position `(0,0)`, 240 frames, post-FX on: **229.59 → 230.35 FPS**, **4.356 → 4.341 ms**, **260 → 261 draw calls**, **2,114,034 → 2,114,574 triangles**, **2,033 → 2,033 nodes**. Frame time improved 0.3%, within noise; menu ready changed 2.945→3.152 s and prepared-game transition 143→144 ms. Zero errors and no shader precompile timeout.
+- Implementation commit `b1b63c199283b08d1b09436491dd165b8a9c3d06` is pushed to `origin/codex/v0.14.2-water-weather`; HEAD and origin SHA matched. Documentation-only benchmark result is currently pending a small follow-up commit. User iCloud ` 2` duplicates and `artifacts/` remain unrelated untracked data; never stage them.
+- Next: commit/push only the two updated checkpoint documents, verify branch sync, then continue broader v0.14 terrain/material/atmosphere and performance work. Do not bump version, merge to main, tag, publish a Release, or touch Pages until the full requested goal passes release gates.
+
+## Current continuation — temporary rain puddles — 2026-10-08
+
+- Branch: `codex/v0.14.2-water-weather`; starting checkpoint was `f4c65730b70ad74112e83ac5be17e202af049eb1`.
+- Added deterministic, temporary, single-batch puddles for Generation-5 Revision-6 lowland ground. They fade with wetness, are quality-scaled and excluded from roads/POIs/spawn. No save schema, terrain height, gameplay collider, or legacy layout changed.
+- Validation: focused world-art unit tests **44/44**; full suite **592/592 (58 files)**; production build PASS (existing large-chunk advisory); screenshot-free ANGLE Metal world-art browser QA **117/117**, zero browser/WebGL errors. Saved v0.9.0 and v0.9.1 fixtures, all four presets, storm/rain, and deterministic reload were covered. An initial QA attempt with a new empty fixture directory failed before browser startup; rerun using the repository’s existing archived-save fixture passed.
+- Matched-settings historical performance comparison: **230.35 → 228.77 FPS**, **4.341 → 4.371 ms**, **261 → 263 draws**, **2,114,574 → 2,125,054 triangles**, **2,033 → 2,033 nodes**; +0.7% frame time within expected noise. Baseline came from the prior checkpoint, not a same-session paired run.
+- Pending: inspect the final diff, commit only the six implementation/test/QA files and these two checkpoint documents, push to the existing feature branch, then continue the broader v0.14 work. Preserve every untracked iCloud ` 2` file and `artifacts/`. Do not bump version or touch main, tags, release or Pages; the overall goal is still incomplete (~56%).
+
+## Rain-puddle contrast follow-up — 2026-10-08
+
+- Follow-up commit after the initial puddle batch: darkened the generated puddle pigment, strengthened the soft center fill, reduced bright ripple outlines, and raised the wetness opacity ceiling to 0.88. These are texture/material-only costs; the shared batch, instance count and save/world layout remain unchanged.
+- Validation after the follow-up: `tests/world-art.test.ts` **44/44 PASS**; full `npm test` **592/592 PASS (58 files)**; production build PASS with existing large-bundle advisory; ANGLE Metal screenshot-free `test:world-art` **117/117 PASS**, zero browser/WebGL errors. Direct screenshot review found the patches still subtle at ordinary gameplay distance; do not claim fully convincing reflective pools yet.
+- Next: continue another visual/physical slice; if revisiting puddles, first capture one ordinary gameplay view under sustained rain and solve visibility without adding a hard circular disc. Main release/version/tags/Pages remain untouched; overall goal incomplete (~56%).
+
+## Rain-wet tree foliage — 2026-10-08
+
+- Revision-6 generated instanced tree crowns now apply a subtle darkening/roughness response using the existing surface-wetness uniform while retaining the chained wind shader and shared foliage material. No added draw call, geometry, save data or legacy changes. World-art diagnostics and browser regression now assert the live material has the response.
+- Focused weather/material + world-art tests **50/50 PASS**; full suite **592/592 PASS (58 files)**; build PASS (existing large-bundle advisory); ANGLE Metal screenshot-free `test:world-art` **118/118 PASS**, zero browser/WebGL errors.
+- Matched parent/current benchmark: **230.03 → 229.30 FPS**, **4.347 → 4.361 ms**, **263 → 263 draws**, **2,125,054 → 2,125,054 triangles**, **2,033 → 2,033 nodes**; +0.32% frame time within noise, no shader timeout/errors.
+- Next: checkpoint/push only `src/rendering/environment.ts`, `src/app/GameApp.ts`, `scripts/world-art-qa.mjs`, and these two status/checkpoint files, then continue the v0.14 visual/physical audit. Branch `codex/v0.14.2-water-weather`; preserve all unrelated untracked iCloud ` 2` files and `artifacts/`. Do not bump version, merge to main, tag, release or deploy Pages; goal remains incomplete (~56%).
+
+## Shared rain response for forest and grass — 2026-10-08
+
+- Extended the wet-surface helper for Lambert materials; PBR roughness injection is conditional on the shader chunk existing. Revision-6 generated tree foliage and shared grass materials now both receive subtle wet darkening through the same uniform while retaining instancing and wind response. No extra draw calls/triangles or persistent state.
+- Focused tests **51/51 PASS**; full `npm test` **593/593 PASS (58 files)**; build PASS (known large-bundle advisory); ANGLE Metal screenshot-free world-art QA **119/119 PASS**, zero browser/WebGL errors.
+- Parent/current benchmark: **229.51 → 229.39 FPS**, **4.357 → 4.359 ms**, **263 → 263 draws**, **2,125,054 → 2,125,054 triangles**, **2,033 → 2,033 nodes**; +0.05% frame time within noise, no compile timeout/errors.
+- Pending: inspect diff, commit and push only these shader/material/test/diagnostic plus status/checkpoint files to `codex/v0.14.2-water-weather`, then continue the larger v0.14 visual/physical work. Preserve unrelated iCloud ` 2` files and `artifacts/`. No version bump, main merge, tag, release or Pages deploy. Overall goal remains incomplete (~56%).
+
+## Readable rain streaks — 2026-10-08
+
+- Tuned rain-line tint/alpha after ordinary gameplay QA showed rain was barely visible: color `0x899da4` → `0xa5b7bf`, opacity `rain*(.14 + storm*.07)` → `rain*(.21 + storm*.08)`. No particle count, weather simulation, draw-call, gameplay or save changes. One temporary test-world screenshot confirmed visible but restrained streaks; no browser errors.
+- Validation: environment-visual tests **24/24 PASS**; full suite **593/593 PASS (58 files)**; production build PASS (existing chunk-size advisory).
+- Next: inspect diff and checkpoint only `src/survival/Weather.ts`, `tests/environment-visuals.test.ts`, plus these status/checkpoint files on `codex/v0.14.2-water-weather`; preserve unrelated iCloud ` 2`/`artifacts/`. Goal remains incomplete (~56%), do not release or touch main/tag/Pages.
+
+## Current continuation — Revision-6 rain-reactive procedural foliage — 2026-10-08
+
+- Branch: `codex/v0.14.2-water-weather`; starting HEAD `463a547c579189999b404c3d6228df01e91e34af`.
+- Added shared live rain darkening to procedural leaf, palm and pine foliage plus fallback canopy masses, gated to Revision 6. No geometry, draw-call, save, gameplay or legacy-generation changes.
+- Full suite **593/593 PASS (58 files)** before this slice; focused tests **51/51 PASS** after it; production build PASS (known large-bundle advisory); screenshot-free ANGLE Metal world-art QA **120/120 PASS**, no browser/WebGL errors. The SwiftShader attempt stalled before its first assertion and was stopped; the same harness passed with ANGLE Metal.
+- Changed files: `src/rendering/environment.ts`, `src/app/GameApp.ts`, `scripts/world-art-qa.mjs`, `POLISH-STATUS.md`, `RESUME-CHECKPOINT.md`.
+- Next: inspect diff, then commit and push only those five files to the existing feature branch. Full suite rerun after the change passed **593/593**. Do not bump release version, merge main, tag, publish a Release or touch Pages. Keep unrelated iCloud ` 2` duplicates and `artifacts/` untouched. The overall v0.14 goal remains incomplete (~56%).
+
+## Follow-up — wet forest-floor materials — 2026-10-08
+
+- Continued on `codex/v0.14.2-water-weather` after commit `a26e46ed815e7362b247199818f6b60f8b09cc66`.
+- Extended Revision-6 live rain shading to ferns, dry-meadow tufts, forest shrubs and marsh reeds. Legacy revisions, placement, density/preset behavior, geometry, draw calls, saves and gameplay remain unchanged.
+- Validation: focused **51/51**, full suite **593/593**, build PASS (known bundle warning), screenshot-free ANGLE Metal world-art QA **120/120**, no browser/WebGL errors.
+- This slice is committed and pushed as `9a953868aa3252d8d1a20bfaa4fd43e04d4167ab`; HEAD matches `origin/codex/v0.14.2-water-weather`. Tracked working tree is clean. Continue the broader v0.14 visual/physical audit; do not release, merge main, tag or deploy Pages. Preserve all untracked iCloud ` 2` files and `artifacts/`; overall goal incomplete (~56%).
+
+## Current continuation — Revision-6 understory wind response — 2026-10-08
+
+- Branch `codex/v0.14.2-water-weather`; starting HEAD `f8a5a9c2e00271bd4de4aeb816f415c344e6bcd8`.
+- Added low-amplitude instanced wind sway to ferns, dry meadow tufts, forest shrubs, fallback canopy masses and marsh reeds through existing shared shader hooks. No geometry, draw calls, saves, layout or legacy-generation behavior changed.
+- Validation: focused tests **51/51 PASS**; full suite **593/593 PASS**; build PASS (known chunk advisory); screenshot-free ANGLE Metal world-art QA **121/121 PASS**, zero browser/WebGL errors. Matched benchmark (HIGH, seed `731942`, `(0,0)`, 1280×900, uncapped, 240 frames, post-FX on): preceding **229.39 FPS / 4.359 ms / 263 draws / 2,125,054 tris / 2,033 nodes**; current **229.55 FPS / 4.356 ms / 263 draws / 2,125,054 tris / 2,033 nodes**; no precompile timeout.
+- Current code files: `src/rendering/environment.ts`, `src/app/GameApp.ts`, `scripts/world-art-qa.mjs`. Next: inspect and checkpoint only these plus the two status files, then continue the broad v0.14 visual/physical audit. Do not bump version, merge main, tag, publish a Release or touch Pages. Preserve iCloud ` 2` duplicates and `artifacts/`; goal remains incomplete (~56%).
