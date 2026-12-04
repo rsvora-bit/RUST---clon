@@ -35,7 +35,10 @@ Decision (2026-12-04): continue the existing browser game on TypeScript, Three.j
 - [x] Checkpoint 07 unit suite and build passed: 614/614 tests in 63 files (run 47424555646). Browser QA still running at checkpoint 08 inspection; preserve the result.
 - [x] Checkpoint 08: fix duplicate coastal storm light attenuation while retaining legacy behavior and lightning; add two actual Weather/HUD contract tests.
 - [x] Stop cancelling running CI on newer pushes; split world and save browser QA into independent matrix jobs with distinct screenshot artifacts. Keep full suite available for local execution. New tests/build/browser results pending.
-- [ ] Verify checkpoint 08 CI, inspect actual screenshots and integrate stacked PRs #22 → #21 → #20 only after combined validation (check current heads, mark ready, merge with history, then revalidate Foundation).
+- [x] Checkpoint 09: confirm 616/616 unit tests in 64 files (run 47425448093); build failed with TS2554 in test fixture. Correct FogExp2 constructor. New CI pending.
+- [x] Inspect checkpoint 07 browser failure at collider debug assertion and review seven actual screenshots. Move inventory transition after mouse-driven F3 actions to avoid pointer-lock interception; retain collider, hazard and save checks, add explicit diagnostics. This is a suspected cause until rerun.
+- [x] Repository is already renamed to rsvora-bit/Tideland (same repository ID); update README and archive release links in development, add tag-to-commit archive manifest and RELEASE-AND-RENAME.md. Public Pages and complete tag inventory still require verification. No production changes.
+- [ ] Verify current CI, independent World QA and Save QA, then integrate stacked PRs #22 → #21 → #20 only after combined validation (check current heads, mark ready, merge with history, then revalidate Foundation).
 - [ ] Vegetation overhaul remains gated on a validated Foundation. No vegetation or world-generation changes in checkpoint 08.
 - [ ] Integrate material pilot only after HUD and browser verification.
 - [ ] Record baseline FPS, p95 frame time, draw calls, triangles and startup time for matched seed/quality/hardware.
