@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import {Noise,randomSource} from './noise';
+import {mineralMaps,type MineralSurface} from './mineralMaps';
 
 function canvas(size:number):[HTMLCanvasElement,CanvasRenderingContext2D]{const c=document.createElement('canvas');c.width=c.height=size;const ctx=c.getContext('2d');if(!ctx)throw new Error('Canvas 2D unavailable');return [c,ctx];}
 function texture(c:HTMLCanvasElement,repeat=1):THREE.CanvasTexture {const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(repeat,repeat);t.anisotropy=8;return t;}
@@ -26,6 +27,13 @@ function seamlessGroundEdges(ctx:CanvasRenderingContext2D,size:number,feather=18
     }
   }
   ctx.putImageData(image,0,0);
+}
+/** Reuse the existing texture budget and ownership model. */
+export function mineralColorTexture(kind:MineralSurface,seed:number,size=512):THREE.DataTexture {
+  const map=new THREE.DataTexture(mineralMaps(kind,seed,size).color,size,size,THREE.RGBAFormat);
+  map.colorSpace=THREE.SRGBColorSpace;map.wrapS=map.wrapT=THREE.RepeatWrapping;
+  map.magFilter=THREE.LinearFilter;map.minFilter=THREE.LinearMipmapLinearFilter;map.generateMipmaps=true;map.anisotropy=8;map.needsUpdate=true;
+  return map;
 }
 export function groundTexture(kind:'grass'|'dry'|'sand'|'rock'|'dirt'|'snow',seed:number,worldRevision=0):THREE.CanvasTexture {
   const [c,ctx]=canvas(512),n=new Noise(seed),rand=randomSource(seed),revision6Snow=kind==='snow'&&worldRevision>=6;const img=ctx.createImageData(512,512);
@@ -173,7 +181,7 @@ export function leafMassTexture(seed=741):THREE.CanvasTexture {
   return texture(c);
 }
 export function terrainMaterial(worldRevision=0):THREE.MeshStandardMaterial {
-  const grass=groundTexture('grass',184),dry=groundTexture('dry',318),sand=groundTexture('sand',921),rock=groundTexture('rock',541),dirt=groundTexture('dirt',712),mud=groundTexture('dirt',1962),snow=groundTexture('snow',1181,worldRevision),detailNormal=terrainDetailNormalTexture(8241);
+  const grass=groundTexture('grass',184),dry=groundTexture('dry',318),sand=groundTexture('sand',921),rock=worldRevision>=6?mineralColorTexture('rock',541):groundTexture('rock',541),dirt=worldRevision>=6?mineralColorTexture('soil',712):groundTexture('dirt',712),mud=worldRevision>=6?mineralColorTexture('soil',1962):groundTexture('dirt',1962),snow=groundTexture('snow',1181,worldRevision),detailNormal=terrainDetailNormalTexture(8241);
   const revision6=worldRevision>=6,surfaceWetness={value:0},revision6Moss={value:revision6?1:0},mat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.98,metalness:0,normalMap:detailNormal,normalScale:new THREE.Vector2(.16,.16)});
   mat.userData.surfaceWetness=surfaceWetness;
   mat.userData.textures=[grass,dry,sand,rock,dirt,mud,snow,detailNormal];
@@ -239,13 +247,20 @@ export function stoneWeatherShader(enabled:boolean):{uniform:string;diffuse:stri
   return{uniform:'uniform float surfaceWetness;',diffuse:`float stoneWet=surfaceWetness*${enabled?'1.':'0.'};diffuseColor.rgb*=mix(1.,.78,clamp(stoneWet*.58,0.,.58));`,roughness:'roughnessFactor=mix(roughnessFactor,.56,clamp(stoneWet*.58,0.,.58));'};
 }
 export function stoneMaterial(tint=0xb0ada0,vertexColors=true,surfaceWetness?:{value:number}):THREE.MeshStandardMaterial {
-  const tex=groundTexture('rock',773),detail=rockSurfaceMaps((Number(tint)^773)>>>0),wetnessUniform=surfaceWetness??{value:0},worldSpaceDetail=!!surfaceWetness;
+  const worldSpaceDetail=!!surfaceWetness,tex=worldSpaceDetail?mineralColorTexture('rock',773):groundTexture('rock',773),detail=rockSurfaceMaps((Number(tint)^773)>>>0),wetnessUniform=surfaceWetness??{value:0};
   // Revision 6 derives its subtle normal relief from the same world-space
   // triplanar field as albedo; retaining a local UV normal map would stretch it
   // differently on each scaled instance. Keep the UV map for legacy worlds.
-  if(worldSpaceDetail)detail.normal.dispose();
+  if(worldSpaceDetail){
+    detail.normal.dispose();
+    detail.roughness.dispose();
+    const size=128,map=new THREE.DataTexture(mineralMaps('rock',773,size).roughness,size,size,THREE.RGBAFormat);
+    map.colorSpace=THREE.NoColorSpace;map.wrapS=map.wrapT=THREE.RepeatWrapping;map.repeat.set(3,3);
+    map.magFilter=THREE.LinearFilter;map.minFilter=THREE.LinearMipmapLinearFilter;map.generateMipmaps=true;map.anisotropy=4;map.needsUpdate=true;
+    detail.roughness=map;
+  }
   const mat=new THREE.MeshStandardMaterial({map:tex,color:tint,vertexColors,roughness:.90,roughnessMap:detail.roughness,normalMap:worldSpaceDetail?null:detail.normal,normalScale:new THREE.Vector2(.16,.16),metalness:.015});
-  mat.customProgramCacheKey=()=>`tideland-stone-detail-v4-${worldSpaceDetail?'world':'local'}-${surfaceWetness?'weather':'static'}`;
+  mat.customProgramCacheKey=()=>`tideland-stone-detail-v5-${worldSpaceDetail?'world':'local'}-${surfaceWetness?'weather':'static'}`;
   mat.userData.textures=worldSpaceDetail?[tex,detail.roughness]:[tex,detail.roughness,detail.normal];
   if(surfaceWetness)mat.userData.surfaceWetness=surfaceWetness;
   const weather=stoneWeatherShader(!!surfaceWetness);mat.onBeforeCompile=shader=>{
