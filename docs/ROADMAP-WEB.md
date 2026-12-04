@@ -41,7 +41,7 @@ Decision (2026-12-04): continue the existing browser game on TypeScript, Three.j
 - [x] Checkpoint 10: implement archive manifest/tag/asset verifier and fixture regression; local Node test passed with exact GitHub blob hashes. Wire verifier into archive assembly and record remote tag inventory in development CI.
 - [x] Add v0.15.0 release candidate checklist and immutable archive verification limits to RELEASE-AND-RENAME.md.
 - [x] Checkpoints 11–14: fix native Node archive-test discovery conflict, verify 616/616 tests, build, archive fixture and independent World/Save QA (CI #165); integrate PRs #22 → #21 → #20 by ancestry-preserving fast-forward; GitHub confirmed all three merged. Foundation CI #168 (47433693567) passed all three jobs. PR #18 remains draft; main unchanged.
-- [x] Checkpoint 15: inspect all 15 screenshots from #168 (eight world, seven save); menu, loading and inventory layout visible, terrain/foliage remain visually sparse and repetitive. No measured hardware performance claim. Prepare unreleased changelog and full archive-build CI on Foundation (results pending).
+- [x] Checkpoint 15: inspect all 15 screenshots from #168 (eight world, seven save); menu, loading and inventory layout visible, terrain/foliage remain visually sparse and repetitive. No measured hardware performance claim. Prepare unreleased changelog and full archive-build CI on Foundation. CI #170 passed, including all 14 historical builds and unchanged refs.
 - [ ] Vegetation overhaul follows release-candidate validation; prioritize original tree silhouettes, clustered understory and biome ground cover without changing saved generation or collision identities.
 - [x] Material pilot integrated with PR #21 and verified by #168; matched hardware performance comparison remains pending.
 - [ ] Record baseline FPS, p95 frame time, draw calls, triangles and startup time for matched seed/quality/hardware.
@@ -85,3 +85,8 @@ Single-player remains fully playable. Establish a transport-independent command/
 
 ## Release policy
 Each patch: scoped feature, regression tests, production build, browser smoke, changelog, explicit save compatibility and performance comparison. No unreviewed deployment to main. Do not equate archived benchmark results with new measurements. Prefer one polished gameplay loop over many incomplete systems.
+
+## Checkpoint 16 — compatibility gate
+- [x] Confirm full archive assembly and verification on CI #170; 14 historical snapshots.
+- [ ] Execute historical browser QA and copied v0.14.1 save migration; record results from new CI before continuing.
+- [ ] Matched hardware performance and owner's existing-save review remain separate release gates.
