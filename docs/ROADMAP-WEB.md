@@ -13,7 +13,7 @@ Decision (2026-12-04): continue the existing browser game on TypeScript, Three.j
 - [x] Enable CI on `dev/**` pushes without enabling Pages deployment; run syntax check, unit suite and build.
 - [x] Audit branch history; no branches deleted. See BRANCH-AUDIT.md.
 - [x] Verify npm ci, QA script syntax, npm test (594/594, 58 files) and npm run build on integrated commit 7f48484c764dc668280e6436af0828cab921bf91 (GitHub Actions run 47414545024, success).
-- [ ] Execute integrated browser QA and record results.
+- [x] Execute integrated browser QA and record results: CI #165 on lighting and #168 on Foundation both passed World QA and Save QA at 7d860cba91fc46dd84854e367c8463cd1a1cf0c9.
 - [ ] Audit failed world transitions, resource disposal and simulation/render boundaries.
 - [x] Extract frame scheduling into FrameLoop, with four regression tests for mode switches, stale callbacks and shutdown (CI 47420304475: 598/598 tests and production build passed).
 - [x] Wire Linux Chromium/SwiftShader save lifecycle browser QA into development CI; full run pending.
@@ -27,7 +27,7 @@ Decision (2026-12-04): continue the existing browser game on TypeScript, Three.j
 - [x] Checkpoint 05: implement HUD/inventory/crafting visual changes, equipment durability display and independent hotbar readout with three unit regressions.
 - [x] Extend browser QA with real inventory screenshot and slot-count assertions; runtime verification pending.
 - [x] Audit current procedural PBR material families; see PBR-MATERIAL-AUDIT.md. No texture replacement yet.
-- [ ] Integrate checkpoint 05 from dev/renaissance-hud once browser QA is successful; 605/605 unit tests (61 files) and build passed on run 47422711644.
+- [x] Integrate checkpoint 05 HUD: PR #20 merged after complete browser validation, preserving original commits.
 - [x] Checkpoint 06: review five actual checkpoint 04 screenshots; compact short-height menu and retain storm HUD assertion with longer software-renderer timeout. Run 47421535724 failed at wetness timeout after earlier menu/save/LOD assertions passed.
 - [x] Implement first revision 6 periodic rock/soil material pilot and five unit regressions on dev/renaissance-pbr; CI and matched visual/performance review pending.
 - [x] Checkpoint 07: review checkpoint 05 screenshots and browser failure; capture isolated gameplay/inventory before hazard tests and add wetness diagnostics.
@@ -40,9 +40,10 @@ Decision (2026-12-04): continue the existing browser game on TypeScript, Three.j
 - [x] Repository is already renamed to rsvora-bit/Tideland (same repository ID); update README and archive release links in development, add tag-to-commit archive manifest and RELEASE-AND-RENAME.md. Public Pages and complete tag inventory still require verification. No production changes.
 - [x] Checkpoint 10: implement archive manifest/tag/asset verifier and fixture regression; local Node test passed with exact GitHub blob hashes. Wire verifier into archive assembly and record remote tag inventory in development CI.
 - [x] Add v0.15.0 release candidate checklist and immutable archive verification limits to RELEASE-AND-RENAME.md.
-- [ ] Verify current CI, independent World QA and Save QA, then integrate stacked PRs #22 → #21 → #20 only after combined validation (check current heads, mark ready, merge with history, then revalidate Foundation). Run 47427898861 remained pending without jobs at checkpoint 10 inspection; no speculative runtime changes or merges.
-- [ ] Vegetation overhaul remains gated on a validated Foundation. No vegetation or world-generation changes in checkpoint 08.
-- [ ] Integrate material pilot only after HUD and browser verification.
+- [x] Checkpoints 11–14: fix native Node archive-test discovery conflict, verify 616/616 tests, build, archive fixture and independent World/Save QA (CI #165); integrate PRs #22 → #21 → #20 by ancestry-preserving fast-forward; GitHub confirmed all three merged. Foundation CI #168 (47433693567) passed all three jobs. PR #18 remains draft; main unchanged.
+- [x] Checkpoint 15: inspect all 15 screenshots from #168 (eight world, seven save); menu, loading and inventory layout visible, terrain/foliage remain visually sparse and repetitive. No measured hardware performance claim. Prepare unreleased changelog and full archive-build CI on Foundation (results pending).
+- [ ] Vegetation overhaul follows release-candidate validation; prioritize original tree silhouettes, clustered understory and biome ground cover without changing saved generation or collision identities.
+- [x] Material pilot integrated with PR #21 and verified by #168; matched hardware performance comparison remains pending.
 - [ ] Record baseline FPS, p95 frame time, draw calls, triangles and startup time for matched seed/quality/hardware.
 - [ ] Confirm old save layouts and five slots remain intact before releasing.
 

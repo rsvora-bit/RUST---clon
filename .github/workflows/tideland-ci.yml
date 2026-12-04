@@ -104,3 +104,40 @@ jobs:
           path: test-results/renaissance/*.png
           if-no-files-found: warn
           retention-days: 14
+
+  archive-build-qa:
+    # Validate all immutable historical builds without publishing to Pages.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/dev/v0.15.0-foundation'
+    needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Record tag inventory before archive assembly
+        run: git ls-remote --tags --refs origin | sort -k2 > archive-tags-before.txt
+      - name: Build and verify all historical releases locally
+        run: |
+          node scripts/build-version-archive.mjs site
+          node scripts/verify-version-archive.mjs site
+      - name: Confirm historical refs were not modified
+        run: |
+          git ls-remote --tags --refs origin | sort -k2 > archive-tags-after.txt
+          diff -u archive-tags-before.txt archive-tags-after.txt
+      - name: Upload archive verification evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: tideland-archive-verification
+          path: |
+            site/versions/manifest.json
+            archive-tags-before.txt
+            archive-tags-after.txt
+          if-no-files-found: error
+          retention-days: 30

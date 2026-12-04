@@ -45,9 +45,17 @@ The read-only archive verifier (`node scripts/verify-version-archive.mjs site`) 
 The fixture regression (`node --test scripts/verify-version-archive.test.mjs`) passed locally on Node 22.16.0 with two temporary tags, including negative cases for missing snapshots, wrong commit IDs, missing save prefix and absent module asset. Both tested script blob hashes matched GitHub. No actual project tags were modified. The development CI now captures `git ls-remote --tags --refs origin` as a read-only artifact; compare it with prior inventories before tagging. A full historical archive build and actual browser checks are still required.
 
 ### v0.15.0 release candidate checklist
-- [ ] Green current-head TypeScript build and full unit suite, World QA and Save QA.
-- [ ] Integrate PRs #22 → #21 → #20 with preserved ancestry; confirm Foundation head and rerun CI.
+- [x] Validated Foundation baseline 7d860cba91fc46dd84854e367c8463cd1a1cf0c9: 616/616 unit tests, 64 test files, build, World QA and Save QA (push CI #168 / 47433693567). Revalidate any later candidate commit.
+- [x] Integrated #22 → #21 → #20 by fast-forward, preserving history; #168 confirmed Foundation. All development branches retained.
 - [ ] Review actual gameplay, inventory, terrain and wet-weather screenshots; run matching hardware FPS/frame-time measurements and verify existing saves in a separate test profile.
 - [ ] Confirm remote tag inventory and all archived game URLs after the rename. Verify the archive builder against the full set of actual tags without publishing a development candidate.
 - [ ] Prepare consistent package/version constants, changelog and release notes; validate that final release commit before creating a tag.
 - [ ] Owner approval required before changing main, creating a release tag, or deploying Pages. Keep all existing tags/releases/branches.
+
+## Checkpoint 15 — release preparation (not published)
+
+Reviewed the 15 actual CI #168 screenshots: loading, menu at three viewport sizes, empty five-slot browser, gameplay, inventory and storm diagnostics. UI hierarchy is improved; grass distribution, sparse tree silhouettes and terrain variation remain next-stage visual priorities. Screenshot review does not establish hardware FPS or legacy-save compatibility.
+
+Foundation push CI now includes a separate, read-only archive build job: fetch all tags, build current candidate, assemble historical snapshots in detached worktrees, verify manifest and relative entry assets, upload manifest and tag inventory. It has no Pages deployment permission or publishing step. Full archive execution and historical browser playability remain distinct checks. A failed historical build must be investigated without changing its tag.
+
+Keep package.json, package-lock.json and in-game version constants at 0.14.1 until the final approved version-bump checkpoint; draft notes are marked Unreleased. The current commit is a development candidate, not a public release. Remaining gates: full archive CI, actual old-version browser smoke, old-save migration in an isolated profile, matched hardware performance, final release metadata and owner approval.

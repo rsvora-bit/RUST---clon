@@ -1,3 +1,12 @@
+## Unreleased — v0.15.0 Foundation & Renaissance preparation
+
+- Integrate the previously unreleased water/weather work while preserving ancestry and existing world identities.
+- Protect normal saves during Testing Mode, loading and failed world replacement; add regression coverage for atomic replacement and the save lifecycle.
+- Extract frame scheduling; improve live menu, loading, save browser, HUD, inventory, crafting and equipment presentation.
+- Introduce periodic mineral maps, coastal lighting and stable shadow positioning; prevent duplicate weather light attenuation.
+- Rename development links to Tideland and verify historical tag identities and archive assets; preserve all historical refs.
+- Baseline verification: 616 unit tests, 64 test files, production build, World QA, Save QA and archive fixture passed in Foundation CI #168 (7d860cb). New candidate archive build and hardware/legacy-save checks pending; not yet released.
+
 ## v0.14.1 / EA-14.1 — Physical World & Foliage Stabilization (2026-10-08)
 
 - Kept generated collision proxies stable across visual LODs and added live four-side movement checks for every major boulder variant.
