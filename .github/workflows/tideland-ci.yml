@@ -11,7 +11,8 @@ permissions:
 
 concurrency:
   group: tideland-ci-${{ github.ref }}
-  cancel-in-progress: true
+  # Complete the running browser regression suite; only newer pending runs supersede each other.
+  cancel-in-progress: false
 
 jobs:
   validate:
