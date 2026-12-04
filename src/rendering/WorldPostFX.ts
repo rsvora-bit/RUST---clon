@@ -12,7 +12,7 @@ const gradingShader={
   uniforms:{tDiffuse:{value:null},night:{value:0},storm:{value:0},dusk:{value:0}},
   vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
   fragmentShader:`uniform sampler2D tDiffuse;uniform float night;uniform float storm;uniform float dusk;varying vec2 vUv;
-    void main(){vec4 src=texture2D(tDiffuse,vUv);vec3 c=src.rgb;float l=dot(c,vec3(.2126,.7152,.0722));float saturation=1.055-storm*.075;c=mix(vec3(l),c,saturation);float contrast=1.045-storm*.025;c=(c-.5)*contrast+.5;c*=vec3(1.015+dusk*.045,1.-night*.018,1.-night*.045);c+=vec3(.012,.004,-.006)*dusk;c=mix(c,vec3(l*.83,l*.91,l),night*.075);gl_FragColor=vec4(max(c,0.),src.a);}`
+    void main(){vec4 src=texture2D(tDiffuse,vUv);vec3 c=src.rgb;float l=dot(c,vec3(.2126,.7152,.0722));float saturation=1.025-storm*.16;c=mix(vec3(l),c,saturation);float contrast=1.04-storm*.035;c=max(vec3(0.),(c-.18)*contrast+.18);c*=vec3(1.005+dusk*.035,1.-night*.018,1.-night*.025);c+=vec3(.006,.002,-.003)*dusk;c=mix(c,vec3(l*.87,l*.94,l),night*.065);gl_FragColor=vec4(max(c,0.),src.a);}`
 };
 
 /** Optional world-only post processing. LOW/MEDIUM stay on the direct renderer path. */
