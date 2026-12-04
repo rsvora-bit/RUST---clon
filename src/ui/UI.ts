@@ -1,3 +1,4 @@
+import {loadingPresentation} from './loadingPresentation';
 import {nearbyWorkbench,isPlaceableStationKind,STATIONS,STATION_KINDS} from '../survival/stations';
 import type { EffectQuality, EquipmentSlot, GameState, HUDData, ItemId, ItemStack, KeybindAction, PieceType, PlayerEquipment, ResourceNode, SaveSlotSummary, Screen, Settings, UIActions } from '../core/types';
 import {INVENTORY} from '../config/gameplay';
@@ -219,9 +220,21 @@ export class UI {
 
   setLoading(loading: boolean): void { this.find('.loading-screen').hidden = !loading; if(loading)this.setLoadingProgress(0,'Preparing engine','Starting the world pipeline'); }
   setLoadingProgress(progress:number,status:string,detail='Working through the world pipeline'):void{
-    const value=Math.max(0,Math.min(100,progress));this.find('.loading-bar').setAttribute('aria-valuenow',String(Math.round(value)));this.find<HTMLElement>('.loading-bar-fill').style.width=`${value}%`;this.find('.loading-percent').textContent=`${Math.round(value)}%`;this.find('.loading-status').textContent=status;this.find('.loading-detail').textContent=detail;
-    const phases=[{key:'engine',max:14},{key:'terrain',max:23},{key:'world',max:66},{key:'physics',max:77},{key:'systems',max:90},{key:'gpu',max:100}],current=Math.max(0,phases.findIndex(p=>value<=p.max));this.find('.loading-phase').textContent=value>=100?'READY':`PHASE ${current+1} / ${phases.length}`;
-    phases.forEach((phase,index)=>{const row=this.find<HTMLElement>(`[data-load-phase="${phase.key}"]`),done=value>=100||index<current,active=value<100&&index===current;row.dataset.state=done?'done':active?'active':'pending';row.querySelector('b')!.textContent=done?'READY':active?'LOADING':'WAITING';});
+    const view=loadingPresentation(this.settings.language,progress,status,detail);
+    const bar=this.find('.loading-bar');
+    bar.setAttribute('aria-valuenow',String(view.percent));
+    bar.setAttribute('aria-label',this.tx('loadingInit'));
+    this.find<HTMLElement>('.loading-bar-fill').style.width=`${view.value}%`;
+    this.find('.loading-percent').textContent=`${view.percent}%`;
+    this.find('.loading-status').textContent=view.status;
+    this.find('.loading-detail').textContent=view.detail;
+    this.find('.loading-phase').textContent=view.phaseLabel;
+    view.phases.forEach(phase=>{
+      const row=this.find<HTMLElement>(`[data-load-phase="${phase.key}"]`);
+      row.dataset.state=phase.state;
+      row.querySelector('span')!.textContent=phase.label;
+      row.querySelector('b')!.textContent=phase.status;
+    });
   }
 
   notify(message: string): void {
@@ -526,7 +539,7 @@ export class UI {
     const title=this.root.querySelector<HTMLElement>('.save-browser-title'),subtitle=this.root.querySelector<HTMLElement>('.save-browser-subtitle');
     if(title)title.textContent=this.saveBrowserMode==='new'?(cs?'NOVÝ SVĚT':'NEW WORLD'):this.saveBrowserMode==='manage'?(cs?'SPRÁVA ULOŽENÍ':'MANAGE SAVES'):(cs?'NAČÍST SVĚT':'LOAD WORLD');
     if(subtitle)subtitle.textContent=this.saveBrowserMode==='new'?(cs?'Vyber slot. Obsazený slot bude před přepsáním vyžadovat potvrzení.':'Choose a slot. Occupied slots require confirmation before overwrite.'):this.saveBrowserMode==='manage'?(cs?'Jednotlivé světy můžeš bezpečně odstranit.':'Delete individual local worlds without touching the others.'):(cs?'Vyber svět, do kterého se chceš vrátit.':'Choose the world you want to continue.');
-    grid.innerHTML=this.saveSlots.map(save=>{const minutes=Math.max(0,Math.floor((save.elapsed??0)/60)),date=save.savedAt?new Date(save.savedAt).toLocaleString(cs?'cs-CZ':'en-GB',{dateStyle:'short',timeStyle:'short'}):'',status=save.exists?`${cs?'SEED':'SEED'} ${save.seed} · ${minutes} MIN`:(cs?'PRÁZDNÝ SLOT':'EMPTY SLOT');const action=this.saveBrowserMode==='new'?'new':'load';const actionLabel=this.saveBrowserMode==='new'?(save.exists?(cs?'PŘEPSAT':'OVERWRITE'):(cs?'VYTVOŘIT':'CREATE')):(cs?'NAČÍST':'LOAD');return `<article class="save-slot-card ${save.exists?'occupied':'empty'}"><header><span>SLOT ${save.slot}</span><i>${save.exists?(cs?'ULOŽENO':'SAVED'):(cs?'VOLNÝ':'FREE')}</i></header><div class="save-slot-body"><strong>${save.exists?`ISLAND ${esc(save.seed)}`:'—'}</strong><span>${status}</span>${save.exists?`<small>${date} · ${save.structures??0} ${cs?'STAVEB':'STRUCTURES'}</small>`:`<small>${cs?'Připraven pro nový svět.':'Ready for a new world.'}</small>`}</div><footer>${this.saveBrowserMode!=='manage'?`<button class="save-slot-primary" data-save-action="${action}" data-save-slot="${save.slot}" ${!save.exists&&this.saveBrowserMode==='load'?'disabled':''}>${actionLabel}${chevron}</button>`:''}${save.exists?`<button class="save-slot-delete" data-save-action="delete" data-save-slot="${save.slot}">${cs?'SMAZAT':'DELETE'}</button>`:''}</footer></article>`;}).join('');
+    grid.innerHTML=this.saveSlots.map(save=>{const minutes=Math.max(0,Math.floor((save.elapsed??0)/60)),date=save.savedAt?new Date(save.savedAt).toLocaleString(cs?'cs-CZ':'en-GB',{dateStyle:'short',timeStyle:'short'}):'',status=save.exists?`${cs?'SEED':'SEED'} ${save.seed} · ${minutes} MIN`:(cs?'PRÁZDNÝ SLOT':'EMPTY SLOT');const action=this.saveBrowserMode==='new'?'new':'load';const actionLabel=this.saveBrowserMode==='new'?(save.exists?(cs?'PŘEPSAT':'OVERWRITE'):(cs?'VYTVOŘIT':'CREATE')):(cs?'NAČÍST':'LOAD');return `<article class="save-slot-card ${save.exists?'occupied':'empty'}"><header><span>SLOT ${save.slot}</span><i>${save.exists?(cs?'ULOŽENO':'SAVED'):(cs?'VOLNÝ':'FREE')}</i></header><div class="save-slot-body"><strong>${save.exists?`${cs?'OSTROV':'ISLAND'} ${esc(save.seed)}`:(cs?'NOVÝ OSTROV':'NEW ISLAND')}</strong><span>${status}</span>${save.exists?`<small>${date} · ${save.structures??0} ${cs?'STAVEB':'STRUCTURES'}</small>`:`<small>${cs?'Připraven pro nový svět.':'Ready for a new world.'}</small>`}</div><footer>${this.saveBrowserMode!=='manage'?`<button class="save-slot-primary" data-save-action="${action}" data-save-slot="${save.slot}" ${!save.exists&&this.saveBrowserMode==='load'?'disabled':''}>${actionLabel}${chevron}</button>`:''}${save.exists?`<button class="save-slot-delete" data-save-action="delete" data-save-slot="${save.slot}">${cs?'SMAZAT':'DELETE'}</button>`:''}</footer></article>`;}).join('');
   }
   private tx(key:TranslationKey):string{return t(this.settings.language,key);}
   private applyLanguage():void{if(!this.root)return;document.documentElement.lang=this.settings.language==='cs'?'cs':'en';this.root.dataset.language=this.settings.language;this.root.querySelectorAll<HTMLElement>('[data-i18n]').forEach(el=>{const key=el.dataset.i18n as TranslationKey;if(key)el.textContent=this.tx(key);});this.root.querySelectorAll<HTMLElement>('[data-language]').forEach(button=>button.classList.toggle('active',button.dataset.language===this.settings.language));const h=this.root.querySelector<HTMLElement>('.vital.health>div>span'),w=this.root.querySelector<HTMLElement>('.vital.thirst>div>span'),f=this.root.querySelector<HTMLElement>('.vital.hunger>div>span'),st=this.root.querySelector<HTMLElement>('.stamina>div>span');if(h)h.textContent=this.tx('health');if(w)w.textContent=this.tx('water');if(f)f.textContent=this.tx('food');if(st)st.textContent=this.tx('stamina');for(const kind of ['wet','cold','toxic'] as const){const label=this.root.querySelector<HTMLElement>(`.status-pill.${kind} .status-name`);if(label)label.textContent=this.tx(kind);}const caption=this.root.querySelector<HTMLElement>('.hotbar-caption');if(caption)caption.innerHTML=`<span><kbd>${keyLabel(this.settings.keybinds.inventory)}</kbd> ${this.tx('inventory')}</span><span><kbd>ESC</kbd> ${this.tx('menu')}</span>`;this.setSaveAvailable(this.saveAvailable);this.renderSaveBrowser();}
