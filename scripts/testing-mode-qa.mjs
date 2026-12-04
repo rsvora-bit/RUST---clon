@@ -1,5 +1,6 @@
 import {chromium} from 'playwright-core';
 import assert from 'node:assert/strict';
+import {mkdir} from 'node:fs/promises';
 
 const url=process.env.TIDELAND_QA_URL||'http://127.0.0.1:5173';
 const executablePath=process.env.CHROME_BIN||(process.platform==='darwin'?'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome':undefined);
@@ -8,8 +9,30 @@ const page=await browser.newPage({viewport:{width:1280,height:800}}),errors=[];
 page.setDefaultTimeout(45000);page.on('pageerror',error=>errors.push(error.message));page.on('console',message=>{if(message.type()==='error')errors.push(message.text());});
 const check=(name,value)=>{assert.ok(value,name);console.log('PASS',name);};
 const clickControl=async selector=>{const result=await page.evaluate(selector=>{const element=document.querySelector(selector);if(!(element instanceof HTMLElement))return {hit:false,top:'missing'};element.scrollIntoView({block:'center',inline:'nearest'});const rect=element.getBoundingClientRect(),x=rect.x+rect.width/2,y=rect.y+rect.height/2,top=document.elementFromPoint(x,y);return top===element?{hit:true,x,y}:{hit:false,top:top?.outerHTML.slice(0,140)??'outside viewport'};},selector);assert.ok(result.hit,`${selector} is not the top hit target after scrolling: ${result.top}`);await page.mouse.click(result.x,result.y);};
+const screenshotDir=process.env.TIDELAND_QA_SCREENSHOT_DIR;
+const capture=async name=>{if(!screenshotDir)return;await mkdir(screenshotDir,{recursive:true});await page.screenshot({path:`${screenshotDir}/${name}.png`,animations:'disabled',timeout:60000});};
 try{
-  await page.goto(url);await page.waitForFunction(()=>window.__TIDELAND,undefined,{timeout:360000});await page.locator('.loading-screen').waitFor({state:'hidden',timeout:360000});
+  await page.goto(url,{waitUntil:'domcontentloaded'});
+  if(screenshotDir){
+    await page.locator('.loading-screen').waitFor({state:'visible',timeout:60000});
+    const progress=await page.locator('.loading-bar').getAttribute('aria-valuenow');
+    check('live loading screen reports determinate accessible progress',progress!==null&&Number(progress)>=0&&Number(progress)<=100);
+    await capture('01-loading-live');
+  }
+  await page.waitForFunction(()=>window.__TIDELAND,undefined,{timeout:360000});await page.locator('.loading-screen').waitFor({state:'hidden',timeout:360000});
+  await page.waitForFunction(()=>window.__TIDELAND.getScreen()==='menu'&&window.__TIDELAND.stats().drawCalls>0,undefined,{timeout:60000});
+  check('Renaissance menu keeps the canvas and primary actions visible',await page.locator('.menu-renaissance').isVisible()&&await page.locator('[data-action="new"]').isVisible()&&await page.locator('[data-action="manageSaves"]').isVisible());
+  await capture('02-menu-1280');
+  await page.setViewportSize({width:1920,height:1080});await capture('03-menu-1920');
+  await page.setViewportSize({width:760,height:560});
+  await page.locator('[data-action="new"]').scrollIntoViewIfNeeded();
+  check('main menu remains reachable at small window size',await page.locator('[data-action="new"]').isVisible());
+  await capture('04-menu-small');
+  await page.setViewportSize({width:1280,height:800});
+  await page.locator('[data-action="new"]').click();
+  check('new world browser exposes all five slots',await page.locator('.save-browser .save-slot-card').count()===5);
+  await capture('05-save-browser-empty');
+  await page.locator('[data-action="saveBrowserClose"]').click();
   const savesBefore=await page.evaluate(()=>JSON.stringify(Object.fromEntries(Object.entries(localStorage).sort())));
   await page.keyboard.press('F3');
   const groups=await page.locator('.testing-control-group').evaluateAll(nodes=>nodes.map(node=>({id:node.getAttribute('data-testing-group'),title:node.querySelector('h4')?.textContent,actions:[...node.querySelectorAll('[data-test-action]')].map(button=>button.getAttribute('data-test-action'))})));
@@ -60,6 +83,7 @@ try{
   await page.waitForFunction(()=>window.__TIDELAND.getScreen()==='playing',undefined,{timeout:360000});
   const readSlots=()=>page.evaluate(()=>JSON.stringify(Object.fromEntries(Object.entries(localStorage).filter(([key])=>key.includes(':slot:')).sort())));
   const initialSlots=await readSlots();
+  await capture('06-gameplay');
   check('new world is saved immediately after successful creation',Object.keys(JSON.parse(initialSlots)).length===1);
   await page.evaluate(()=>{window.__TIDELAND.setCapturePaused(true);window.__TIDELAND.sim().state.player.stats.health=87;window.dispatchEvent(new Event('beforeunload'));});
   const normalSave=await readSlots();
