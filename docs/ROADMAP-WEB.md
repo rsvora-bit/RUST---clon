@@ -32,7 +32,11 @@ Decision (2026-12-04): continue the existing browser game on TypeScript, Three.j
 - [x] Implement first revision 6 periodic rock/soil material pilot and five unit regressions on dev/renaissance-pbr; CI and matched visual/performance review pending.
 - [x] Checkpoint 07: review checkpoint 05 screenshots and browser failure; capture isolated gameplay/inventory before hazard tests and add wetness diagnostics.
 - [x] Bind shared mineral normal map, implement coastal light profile, light-space shadow snapping and refined grading; add four regression cases. Correct two checkpoint 06 failed assertions with explicit quantization bound and shader key update.
-- [ ] Verify checkpoint 07 unit/build/browser results and screenshots; integrate stacked PRs only after combined validation, then revalidate Foundation.
+- [x] Checkpoint 07 unit suite and build passed: 614/614 tests in 63 files (run 47424555646). Browser QA still running at checkpoint 08 inspection; preserve the result.
+- [x] Checkpoint 08: fix duplicate coastal storm light attenuation while retaining legacy behavior and lightning; add two actual Weather/HUD contract tests.
+- [x] Stop cancelling running CI on newer pushes; split world and save browser QA into independent matrix jobs with distinct screenshot artifacts. Keep full suite available for local execution. New tests/build/browser results pending.
+- [ ] Verify checkpoint 08 CI, inspect actual screenshots and integrate stacked PRs #22 → #21 → #20 only after combined validation (check current heads, mark ready, merge with history, then revalidate Foundation).
+- [ ] Vegetation overhaul remains gated on a validated Foundation. No vegetation or world-generation changes in checkpoint 08.
 - [ ] Integrate material pilot only after HUD and browser verification.
 - [ ] Record baseline FPS, p95 frame time, draw calls, triangles and startup time for matched seed/quality/hardware.
 - [ ] Confirm old save layouts and five slots remain intact before releasing.
