@@ -102,8 +102,8 @@ describe('weather surface response',()=>{
       expect(newShader.vertexShader).toContain('#ifdef USE_INSTANCING_COLOR\nvStoneMossClimate=smoothstep(.08,.11,instanceColor.g-instanceColor.b);\n#endif');
       expect(newShader.fragmentShader).toContain('stoneDx=dFdx(vViewPosition)');
       expect(newShader.fragmentShader).toContain('dFdx(stoneHeight)*stoneR1+dFdy(stoneHeight)*stoneR2');
-      expect(revision6.customProgramCacheKey()).toBe('tideland-stone-detail-v4-world-weather');
-      expect(legacy.customProgramCacheKey()).toBe('tideland-stone-detail-v4-local-static');
+      expect(revision6.customProgramCacheKey()).toBe('tideland-stone-detail-v5-world-weather');
+      expect(legacy.customProgramCacheKey()).toBe('tideland-stone-detail-v5-local-static');
     }finally{
       for(const material of [legacy,revision6])for(const texture of material.userData.textures as THREE.Texture[])texture.dispose();
       vi.unstubAllGlobals();
