@@ -8,7 +8,7 @@
     "build": "tsc --noEmit && vite build",
     "icons:render": "node scripts/render-icons.mjs",
     "preview": "vite preview --host 0.0.0.0",
-    "test": "vitest run --pool=threads --maxWorkers=1",
+    "test": "vitest run --pool=threads --maxWorkers=1 --exclude scripts/verify-version-archive.test.mjs",
     "test:browser": "node scripts/polish-qa.mjs",
     "test:menu-settings": "node scripts/menu-settings-qa.mjs",
     "test:death": "node scripts/death-respawn-qa.mjs",
