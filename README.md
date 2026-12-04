@@ -6,13 +6,13 @@
 
 First-person procedural island survival · Built for the browser
 
-[**PLAY THE GAME**](https://rsvora-bit.github.io/RUST---clon/) · [Release archive](https://rsvora-bit.github.io/RUST---clon/versions/) · [Development roadmap](./docs/ROADMAP-WEB.md)
+[**PLAY THE GAME**](https://rsvora-bit.github.io/Tideland/) · [Release archive](https://rsvora-bit.github.io/Tideland/versions/) · [Development roadmap](./docs/ROADMAP-WEB.md)
 
 [![Stable](https://img.shields.io/badge/stable-v0.14.1-417d64?style=flat-square)](./CHANGELOG.md)
-[![Development](https://img.shields.io/badge/development-Renaissance-d18b61?style=flat-square)](https://github.com/rsvora-bit/RUST---clon/pull/18)
+[![Development](https://img.shields.io/badge/development-Renaissance-d18b61?style=flat-square)](https://github.com/rsvora-bit/Tideland/pull/18)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Three.js](https://img.shields.io/badge/Three.js-WebGL-black?style=flat-square)](https://threejs.org/)
-[![CI](https://github.com/rsvora-bit/RUST---clon/actions/workflows/tideland-ci.yml/badge.svg?branch=dev%2Fv0.15.0-foundation)](https://github.com/rsvora-bit/RUST---clon/actions/workflows/tideland-ci.yml)
+[![CI](https://github.com/rsvora-bit/Tideland/actions/workflows/tideland-ci.yml/badge.svg?branch=dev%2Fv0.15.0-foundation)](https://github.com/rsvora-bit/Tideland/actions/workflows/tideland-ci.yml)
 
 **Public release:** v0.14.1 / EA-14.1 · 8 October 2026  
 **Development target:** v0.15.0 Foundation · not published
@@ -28,15 +28,15 @@ First-person procedural island survival · Built for the browser
 
 ### Latest build
 
-[▶ PLAY LATEST](https://rsvora-bit.github.io/RUST---clon/)
+[▶ PLAY LATEST](https://rsvora-bit.github.io/Tideland/)
 
 ### Version archive
 
-[🕘 VIEW ALL RELEASES](https://rsvora-bit.github.io/RUST---clon/versions/)
+[🕘 VIEW ALL RELEASES](https://rsvora-bit.github.io/Tideland/versions/)
 
-Latest stable: [▶ PLAY LATEST](https://rsvora-bit.github.io/RUST---clon/)
+Latest stable: [▶ PLAY LATEST](https://rsvora-bit.github.io/Tideland/)
 
-Every tagged release is preserved as a separately playable build. See the repository [Releases](https://github.com/rsvora-bit/RUST---clon/releases) for release notes and direct play links.
+Every tagged release is preserved as a separately playable build. See the repository [Releases](https://github.com/rsvora-bit/Tideland/releases) for release notes and direct play links.
 
 ---
 
