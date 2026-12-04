@@ -256,3 +256,66 @@
 @media (prefers-reduced-motion: reduce) {
   .tide-ui .loading-bar-fill { transition: none; }
 }
+
+/* Renaissance menu: a stable two-column layout over the live world canvas. */
+.tide-ui[data-screen="menu"] .menu-renaissance {
+  display: grid; grid-template-columns: minmax(0,480px) minmax(0,1fr);
+  grid-template-rows: auto minmax(min-content,1fr) auto; gap: clamp(18px,3vh,36px);
+  padding: clamp(18px,4vw,64px); overflow: auto;
+  background: linear-gradient(90deg,rgb(5 13 12 / 94%),rgb(8 19 17 / 82%) 30%,rgb(8 19 17 / 32%) 61%,rgb(8 19 17 / 8%)),linear-gradient(0deg,rgb(5 13 12 / 84%),transparent 35%);
+}
+.tide-ui .menu-renaissance .menu-masthead,.tide-ui .menu-renaissance .menu-content,.tide-ui .menu-renaissance .menu-footer,.tide-ui .menu-renaissance .menu-location { position: relative; inset: auto; width: auto; max-width: none; }
+.tide-ui .menu-renaissance .menu-masthead { grid-column: 1/-1; align-self: start; padding-bottom: 14px; border-bottom: 1px solid var(--tide-line); font-size: 11px; }
+.tide-ui .menu-renaissance .brand-mark { background: var(--tide-sea); color: var(--tide-ink); transform: none; }
+.tide-ui .menu-renaissance .edition { font-size: 11px; }
+.tide-ui .menu-renaissance .menu-content { align-self: center; min-width: 0; }
+.tide-ui .menu-renaissance .menu-content h1 { font-size: clamp(64px,8.5vw,132px); left: -3px; margin: 12px 0 16px; line-height: .9; letter-spacing: -.025em; }
+.tide-ui .menu-renaissance .menu-description { color: var(--tide-text-soft); font-size: clamp(14px,1.3vw,17px); max-width: 390px; }
+.tide-ui .menu-renaissance .main-nav { margin-top: 24px; max-width: 420px; gap: 7px; }
+.tide-ui .menu-renaissance .menu-link { min-height: 48px; height: auto; padding: 8px 14px; gap: 12px; border: 1px solid var(--tide-line); background: rgb(12 25 22 / 78%); }
+.tide-ui .menu-renaissance .menu-link strong { font-size: clamp(20px,2.1vw,25px); letter-spacing: .035em; }
+.tide-ui .menu-renaissance .menu-link .nav-index { font-size: 11px; color: var(--tide-text-soft); }
+.tide-ui .menu-renaissance .menu-link .menu-meta { font-size: 10px; max-width: 110px; color: var(--tide-text-soft); }
+.tide-ui .menu-renaissance .menu-link.new-game { background: var(--tide-copper); color: var(--tide-ink); border-color: var(--tide-copper); margin: 0; }
+.tide-ui .menu-renaissance .new-game :is(.menu-meta,.nav-index) { color: var(--tide-ink); }
+.tide-ui .menu-renaissance .menu-link.new-game:hover:not(:disabled) { background: #e5a078; }
+.tide-ui .menu-renaissance .menu-link.new-game:hover strong { color: var(--tide-ink); }
+.tide-ui .menu-renaissance .menu-link:not(.new-game):hover:not(:disabled) { border-color: var(--tide-sea); background: rgb(28 50 44 / 92%); }
+.tide-ui .menu-renaissance .menu-link:disabled { opacity: .48; }
+.tide-ui .menu-renaissance .seed-control { margin-top: 16px; flex-wrap: wrap; font-size: 11px; }
+.tide-ui .menu-renaissance .seed-control input { height: 34px; width: 110px; font-size: 13px; }
+.tide-ui .menu-renaissance .seed-control>span { font-size: 11px; color: var(--tide-text-soft); }
+.tide-ui .menu-renaissance .menu-location { align-self: end; justify-self: end; display: block; max-width: 340px; }
+.tide-ui .menu-expedition { padding: 20px; background: rgb(9 20 18 / 85%); border: 1px solid var(--tide-line-strong); border-top: 2px solid var(--tide-sea); }
+.tide-ui .menu-expedition p { margin: 12px 0; font-size: 17px; line-height: 1.45; color: var(--tide-text); letter-spacing: 0; }
+.tide-ui .menu-expedition-meta { display: flex; flex-wrap: wrap; gap: 12px; color: var(--tide-text-soft); font-size: 10px; }
+.tide-ui .menu-renaissance .menu-footer { grid-column: 1/-1; align-self: end; flex-wrap: wrap; gap: 12px; font-size: 11px; color: var(--tide-text-soft); }
+.tide-ui .menu-footer-actions { display: flex; gap: 16px; flex-wrap: wrap; }
+.tide-ui .menu-footer-actions button { min-height: 40px; font-size: 12px; }
+.tide-ui .save-browser { padding: clamp(12px,3vw,32px); }
+.tide-ui .save-browser-shell { width: min(940px,100%); padding: clamp(16px,3vw,32px); border-top: 2px solid var(--tide-sea); }
+.tide-ui .save-browser-shell header p { color: var(--tide-text-soft); font-size: 14px; }
+.tide-ui .save-slot-grid { grid-template-columns: repeat(auto-fit,minmax(min(100%,240px),1fr)); gap: 12px; }
+.tide-ui .save-slot-card { min-height: 204px; }
+.tide-ui .save-slot-card.occupied { border-left: 3px solid var(--tide-sea); }
+.tide-ui .save-slot-card>header { font-size: 12px; }
+.tide-ui .save-slot-card.empty>header i { color: var(--tide-text-soft); }
+.tide-ui .save-slot-body strong { font-size: 26px; overflow-wrap: anywhere; }
+.tide-ui .save-slot-body :is(span,small) { font-size: 12px; color: var(--tide-text-soft); }
+.tide-ui .save-slot-primary,.tide-ui .save-slot-delete { min-height: 44px; font-size: 13px; }
+.tide-ui .save-slot-primary:hover:not(:disabled) { color: var(--tide-ink); background: var(--tide-sea); }
+.tide-ui .save-browser-shell>footer { font-size: 12px; color: var(--tide-text-soft); }
+.tide-ui .loading-heading h2 .loading-title-copy { color: var(--tide-text); }
+@media (max-width: 900px) {
+  .tide-ui[data-screen="menu"] .menu-renaissance { grid-template-columns: minmax(0,1fr); grid-template-rows: auto 1fr auto; }
+  .tide-ui .menu-renaissance .menu-location { display: none; }
+  .tide-ui .menu-renaissance .menu-content { max-width: 480px; }
+}
+@media (max-width: 480px) {
+  .tide-ui .menu-renaissance .menu-content h1 { font-size: clamp(48px,14vw,66px); }
+  .tide-ui .menu-renaissance .menu-link strong { font-size: 19px; }
+  .tide-ui .menu-renaissance .menu-link .menu-meta { max-width: 76px; }
+  .tide-ui .menu-renaissance .edition span { display: none; }
+  .tide-ui .save-browser-shell>header { flex-wrap: wrap; gap: 12px; }
+}
+@media (prefers-reduced-motion: reduce) { .tide-ui .menu-renaissance { animation: none; } }
