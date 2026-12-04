@@ -38,7 +38,7 @@ describe('Renaissance coastal lighting',()=>{
     expect(map.generateMipmaps).toBe(true);
     const data=map.image.data as Uint8Array;
     for(let i=0;i<data.length;i+=4){
-      expect(Math.hypot(data[i]!/127.5-1,data[i+1]!/127.5-1,data[i+2]!/127.5-1)).toBeCloseTo(1,2);
+      expect(Math.abs(Math.hypot(data[i]!/127.5-1,data[i+1]!/127.5-1,data[i+2]!/127.5-1)-1)).toBeLessThan(Math.sqrt(3)/255+1e-8);
     }
     map.dispose();other.dispose();
   });
