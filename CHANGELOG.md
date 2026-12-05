@@ -1,11 +1,12 @@
-## Unreleased — v0.15.0 Foundation & Renaissance preparation
+## v0.15.0 / EA-15.0 — Foundation Overhaul (2026-12-05)
 
-- Integrate the previously unreleased water/weather work while preserving ancestry and existing world identities.
-- Protect normal saves during Testing Mode, loading and failed world replacement; add regression coverage for atomic replacement and the save lifecycle.
-- Extract frame scheduling; improve live menu, loading, save browser, HUD, inventory, crafting and equipment presentation.
-- Introduce periodic mineral maps, coastal lighting and stable shadow positioning; prevent duplicate weather light attenuation.
-- Rename development links to Tideland and verify historical tag identities and archive assets; preserve all historical refs.
-- Baseline verification: 616 unit tests, 64 test files, production build, World QA, Save QA and archive fixture passed in Foundation CI #168 (7d860cb). New candidate archive build and hardware/legacy-save checks pending; not yet released.
+- Integrated unreleased water and weather work while retaining historical world generation identities.
+- Protected normal saves during Testing Mode, loading and failed world replacement; made slot replacement atomic.
+- Refined live-world menu, staged loading, save browser, HUD, inventory, crafting and equipment condition display.
+- Separated frame scheduling and improved mineral surface detail, coastal lighting, stable shadows and weather light attenuation.
+- Added full historical archive validation and browser compatibility checks; preserved previous tagged releases.
+- Baseline 0215095: 616 unit tests across 64 files, build, World QA, Save QA, all 14 historical browser worlds, both copied v0.14.1 fixture saves and unchanged historical refs (CI #174 / 47490061831).
+- The owner confirmed the separate pre-bump Foundation preview is playable. Final versioned CI, advisory review, actual owner-save migration, matched hardware performance and release approval remain gates. Prepared metadata is not evidence of publication.
 
 ## v0.14.1 / EA-14.1 — Physical World & Foliage Stabilization (2026-10-08)
 

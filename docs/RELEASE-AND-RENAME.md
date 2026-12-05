@@ -2,7 +2,7 @@
 
 ## Verified state (2026-12-04)
 
-The repository was renamed from rsvora-bit/RUST---clon to rsvora-bit/Tideland before checkpoint 09. Both repository lookups resolve to the same GitHub repository ID 1268686154. The existing draft PR #22 and main baseline 52a2bbcb49cd0a8bfdf1785637f525fd1b583e22 remain accessible. No branch or tag is deleted, moved or created by this checkpoint. The connector does not expose a complete tag listing or repository administration mutation; verify the inventory independently with Git.
+The repository was renamed from rsvora-bit/RUST---clon to rsvora-bit/Tideland before checkpoint 09. Both repository lookups resolve to the same GitHub repository ID 1268686154. The existing draft PR #18 and main baseline 52a2bbcb49cd0a8bfdf1785637f525fd1b583e22 remain accessible. No branch or tag is deleted, moved or created by this checkpoint. The connector does not expose a complete tag listing or repository administration mutation; verify the inventory independently with Git.
 
 ## Local clones
 
@@ -32,7 +32,7 @@ For SSH remotes use git@github.com:rsvora-bit/Tideland.git instead. Do not force
 
 1. Keep all existing vX.Y.Z tags, releases and commits. Never retag, force-push, or delete historical refs.
 2. Develop and validate on dev; a checkpoint is not a release. Complete unit tests, TypeScript build, World QA, Save QA, visual review and matched hardware performance checks.
-3. Only after owner approval, integrate the validated candidate into main, update version constants, package versions, CHANGELOG and release notes consistently, then create a new annotated semantic-version tag pointing to the exact validated release commit. Confirm tag does not exist before creation.
+3. Prepare version metadata on the development candidate before final CI. Only after required gates and explicit owner approval, integrate the exact validated candidate into main without introducing unvalidated content, then create a new semantic-version tag pointing to that commit. Confirm tag does not exist first. Verify Pages includes the new archive once main and tag exist; manually rerun the main Pages workflow if the initial main push raced the tag. Never retag.
 4. Publish release metadata with screenshots and actual test results. Build the site and archive from all tags. Compare the generated manifest against the remote tag inventory, confirm each tag resolves to the same commit, and smoke-test each archived URL.
 5. For a release defect create a new patch version, never modify an existing tag. Document rollback options without erasing any previous release.
 
@@ -49,8 +49,10 @@ The fixture regression (`node --test scripts/verify-version-archive.test.mjs`) p
 - [x] Integrated #22 → #21 → #20 by fast-forward, preserving history; #168 confirmed Foundation. All development branches retained.
 - [ ] Review actual gameplay, inventory, terrain and wet-weather screenshots; run matching hardware FPS/frame-time measurements and verify existing saves in a separate test profile.
 - [x] Build and verify all 14 historical snapshots, confirm identical remote tag inventory before/after: CI #170 / 47438424833 at dd2bb4a. No deployment.
-- [ ] Execute all historical games in a browser and confirm archive/live-save isolation; confirm public URLs after authorized deployment.
-- [ ] Prepare consistent package/version constants, changelog and release notes; validate that final release commit before creating a tag.
+- [x] All 14 historical browser worlds, archive isolation and two baseline fixture migrations passed in #174 at 0215095.
+- [ ] Confirm public URLs after authorized deployment, including new fifteenth tag.
+- [x] Prepare consistent package/version constants, changelog and release notes in checkpoint 18.
+- [ ] Validate that exact final release commit before creating a tag.
 - [ ] Owner approval required before changing main, creating a release tag, or deploying Pages. Keep all existing tags/releases/branches.
 
 ## Checkpoint 15 — release preparation (not published)
@@ -72,3 +74,9 @@ CI #172 (47448447063) failed in the v0.14.1 fixture with `Expected populated fix
 Use the historical `gather(id)` QA hook (actual GameApp gathering and simulation rules, no mouse targeting/cooldown test) for existing wood/fiber/berries nodes in normal worlds. Assert inventory gain and matching depletion, saved inventory, and preservation of harvested node state on both copied slots through load/save/reload. Full rerun pending.
 
 For everyday features use dev topic branches, where unit/build, World QA and Save QA run without the hour-long archive suite. Integrate to Foundation only after topic CI is green; every Foundation push still requires full archive build, all historical browser checks and both copied-slot migrations. Manual workflow_dispatch may be used on Foundation when available (GitHub requires the workflow on the default branch); no deployment. Before any release, require complete successful evidence on the exact candidate SHA, unchanged historical refs, actual owner-save review and matched hardware performance. A skipped archive check is never release evidence. No tag or version changes in this checkpoint.
+
+## Checkpoint 18 — prepared release, not publication (2026-12-05)
+
+CI #174 / 47490061831 passed all four jobs at 0215095, including all 14 historical worlds and both copied baseline fixture saves. Historical refs remained identical. Owner confirmed the separate Vercel preview works; no hardware FPS was measured. Three real historical saves were parsed privately, but actual runtime migration remains unverified. Never publish owner-save data in source, artifacts or releases.
+
+The candidate is now versioned 0.15.0 / EA-15.0, with prepared release metadata. Final CI must pass on the exact candidate SHA before any publication. The Vercel build reported three npm advisories (two moderate, one high), without package attribution in the log. Collect full and runtime-only npm audit reports in CI; review findings before approval. Do not confuse a successful build with security clearance. No main, tag, branch deletion or save changes are authorized by this checkpoint. The date 2026-12-05 is the candidate metadata date; actual GitHub release publication time is authoritative.

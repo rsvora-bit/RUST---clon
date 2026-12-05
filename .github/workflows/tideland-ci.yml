@@ -53,6 +53,31 @@ jobs:
           path: release-tags.txt
           retention-days: 30
 
+      - name: Verify release metadata
+        run: node scripts/verify-release-metadata.mjs
+
+      - name: Record dependency audit (review required before release)
+        run: |
+          mkdir -p dependency-audit
+          set +e
+          npm audit --json > dependency-audit/all.json
+          all_status=$?
+          npm audit --omit=dev --json > dependency-audit/runtime.json
+          runtime_status=$?
+          set -e
+          printf 'all=%s\\nruntime=%s\\n' "$all_status" "$runtime_status" > dependency-audit/status.txt
+          cat dependency-audit/status.txt
+          node --input-type=module -e 'import fs from "node:fs"; for (const file of ["all","runtime"]) {const data=JSON.parse(fs.readFileSync("dependency-audit/"+file+".json","utf8")); if (data.error || !data.metadata?.vulnerabilities) throw Error("Audit unavailable: "+file); console.log(file,JSON.stringify(data.metadata.vulnerabilities));}'
+
+      - name: Upload dependency audit reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tideland-dependency-audit
+          path: dependency-audit/
+          if-no-files-found: warn
+          retention-days: 30
+
       - name: Unit tests
         run: npm test
 

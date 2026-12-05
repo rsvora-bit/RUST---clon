@@ -8,18 +8,18 @@ First-person procedural island survival · Built for the browser
 
 [**PLAY THE GAME**](https://rsvora-bit.github.io/Tideland/) · [Release archive](https://rsvora-bit.github.io/Tideland/versions/) · [Development roadmap](./docs/ROADMAP-WEB.md)
 
-[![Stable](https://img.shields.io/badge/stable-v0.14.1-417d64?style=flat-square)](./CHANGELOG.md)
+[![Source](https://img.shields.io/badge/source-v0.15.0-417d64?style=flat-square)](./CHANGELOG.md)
 [![Development](https://img.shields.io/badge/development-Renaissance-d18b61?style=flat-square)](https://github.com/rsvora-bit/Tideland/pull/18)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Three.js](https://img.shields.io/badge/Three.js-WebGL-black?style=flat-square)](https://threejs.org/)
 [![CI](https://github.com/rsvora-bit/Tideland/actions/workflows/tideland-ci.yml/badge.svg?branch=dev%2Fv0.15.0-foundation)](https://github.com/rsvora-bit/Tideland/actions/workflows/tideland-ci.yml)
 
-**Public release:** v0.14.1 / EA-14.1 · 8 October 2026  
-**Development target:** v0.15.0 Foundation · not published
+**Source version:** v0.15.0 / EA-15.0 — Foundation Overhaul  
+**Published release:** [GitHub Releases](https://github.com/rsvora-bit/Tideland/releases/latest) · **Candidate validation:** [PR #18](https://github.com/rsvora-bit/Tideland/pull/18)
 
 </div>
 
-> **Project Renaissance** — a staged overhaul of game architecture, presentation, interface, graphics and survival systems. The unreleased v0.14.2 world-art work is integrated in the development branch. Single-player and existing saves remain core requirements. See the [roadmap](./docs/ROADMAP-WEB.md), [design direction](./docs/DESIGN-RENAISSANCE.md) and [branch audit](./docs/BRANCH-AUDIT.md). Production is unchanged.
+> **Project Renaissance** — a staged overhaul of game architecture, presentation, interface, graphics and survival systems. The unreleased v0.14.2 world-art work is integrated in the development branch. Single-player and existing saves remain core requirements. See the [roadmap](./docs/ROADMAP-WEB.md), [design direction](./docs/DESIGN-RENAISSANCE.md) and [branch audit](./docs/BRANCH-AUDIT.md). The candidate is validated before publication; only an approved release updates the public site.
 
 
 ---
@@ -36,7 +36,7 @@ First-person procedural island survival · Built for the browser
 
 Latest stable: [▶ PLAY LATEST](https://rsvora-bit.github.io/Tideland/)
 
-Every tagged release is preserved as a separately playable build. See the repository [Releases](https://github.com/rsvora-bit/Tideland/releases) for release notes and direct play links.
+The archive builder preserves each semantic-version tag as a separately playable build; live publication is verified after deployment. See the repository [Releases](https://github.com/rsvora-bit/Tideland/releases) for release notes and direct play links.
 
 ---
 
@@ -125,7 +125,13 @@ The browser locally persists world generation, settings, inventory, crafting, re
 
 ---
 
-## 🚀 Current release
+## 🚀 Foundation release candidate
+
+**v0.15.0 / EA-15.0 — Foundation Overhaul** integrates prior water/weather work, strengthens save lifecycle protection, improves loading, menu, inventory and crafting presentation, and introduces mineral material and coastal lighting improvements. It prepares the existing browser game for Interface 2.0 rather than claiming a complete visual overhaul.
+
+The preceding baseline 0215095 passed [CI #174](https://github.com/rsvora-bit/Tideland/actions/runs/47490061831): 616 tests, build, World QA, Save QA, 14 historical worlds and two copied baseline fixture saves. The owner confirmed the isolated [Foundation preview](https://tideland-preview-74jt3tn50-romansvoraml-6510.vercel.app/) is playable. That preview predates the final version bump. Final candidate CI, dependency advisory review, actual owner-save migration and matched hardware FPS are separate release gates. Publication status is determined by GitHub Releases.
+
+## Previous releases
 
 **v0.14.1 / EA-14.1 — Physical World & Foliage Stabilization** hardens collision proxies against visual LOD changes and verifies all sides of the three major boulder models in live browser movement. Generated trees retain their authored bark/foliage material groups through batching, while grass silhouettes gain variation at the same geometry budget. Existing save layouts and world identities are unchanged.
 
@@ -251,11 +257,13 @@ local or branch validation
      ↓
 unit tests + production build
      ↓
-merge to main
+isolated Vercel preview + final CI
      ↓
-GitHub Actions CI
+release gate review and owner approval
      ↓
-GitHub Pages test build
+exact validated commit to main + new immutable tag
+     ↓
+GitHub Release + Pages and archive verification
 ```
 
 The repository includes automated GitHub Actions CI so important regressions are visible immediately after changes reach GitHub.
@@ -266,6 +274,7 @@ The repository includes automated GitHub Actions CI so important regressions are
 
 | Version | Focus |
 | --- | --- |
+| `v0.15.0` | Foundation: save safety, frame scheduling, water/weather integration, interface and material/lighting improvements |
 | `v0.14.1` | Stable cross-LOD collision, live boulder side checks, correct batched tree foliage materials and varied grass silhouettes |
 | `v0.14.0` | Physical collision proxies and F3 world debugging, detailed weathered materials, terrain/rock/vegetation polish, gradual wetness, station exhaust and mountain atmosphere |
 | `v0.13.0` | Surface-anchored gathering, supported vertical building, selectable menu scenes, F3 workflow groups, active station feedback and living-world polish |
@@ -333,7 +342,7 @@ Priorities are:
 
 *An island survival project growing one system at a time.*
 
-`EARLY ACCESS DEVELOPMENT · v0.14.1 / EA-14.1`
+`EARLY ACCESS DEVELOPMENT · v0.15.0 / EA-15.0`
 
 </div>
 

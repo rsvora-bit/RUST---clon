@@ -1,9 +1,16 @@
-export const GAME_VERSION='0.14.1';
-export const GAME_BUILD='EA-14.1';
-export const GAME_RELEASE_DATE='2026-10-08';
+export const GAME_VERSION='0.15.0';
+export const GAME_BUILD='EA-15.0';
+export const GAME_RELEASE_DATE='2026-12-05';
 
 export interface ChangeEntry {version:string;date:string;title:string;changes:string[]}
 export const CHANGELOG:ChangeEntry[]=[
+  {version:'0.15.0',date:'2026-12-05',title:'Foundation Overhaul',changes:[
+    'Integrated unreleased water and weather work while retaining historical world generation identities.',
+    'Protected normal saves during Testing Mode, loading and failed world replacement; made slot replacement atomic.',
+    'Refined live-world menu, staged loading, save browser, HUD, inventory, crafting and equipment condition display.',
+    'Separated frame scheduling and improved mineral surface detail, coastal lighting, stable shadows and weather light attenuation.',
+    'Added full historical archive validation and browser compatibility checks; preserved previous tagged releases.'
+  ]},
   {version:'0.14.1',date:'2026-10-08',title:'Physical World & Foliage Stabilization',changes:[
     'Kept authored world-asset collision stable across every visual LOD and extended live collision QA to test all four sides of all three major boulder variants.',
     'Preserved authored tree material groups while batching generated bark and foliage into shared indexed geometry, preventing leaf surfaces from inheriting trunk shading.',

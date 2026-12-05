@@ -88,11 +88,23 @@ Each patch: scoped feature, regression tests, production build, browser smoke, c
 
 ## Checkpoint 16 — compatibility gate
 - [x] Confirm full archive assembly and verification on CI #170; 14 historical snapshots.
-- [ ] Execute historical browser QA and copied v0.14.1 save migration; record results from new CI before continuing.
+- [x] Historical browser QA and copied v0.14.1 save migration passed in #174 at 0215095 (see checkpoint 17).
 - [ ] Matched hardware performance and owner's existing-save review remain separate release gates.
 
 ## Checkpoint 17 — compatibility fixture repair
 - [x] Diagnose CI #172 (47448447063): validate, World QA and Save QA passed; all 14 archives built and refs unchanged; 13 historical gameplay/save checks passed. v0.14.1 fixture inventory failed because resource grants require Testing Mode, so candidate migration never ran.
 - [x] Replace developer resource grants with actual historical gathering via the QA hook, assert inventory gain and resource depletion, verify saved inventory and harvested-node persistence across candidate load/save/reload. No runtime or historical tag changes.
-- [ ] Rerun complete Foundation CI and record both migration slots and every historical version; do not mark compatibility complete before success.
+- [x] Foundation CI #174 / 47490061831 at 0215095 passed all four jobs: 616 tests in 64 files, build, World QA, Save QA, all 14 historical browser worlds and both copied v0.14.1 slots; remote historical tags unchanged.
 - [x] Define two-tier CI: ordinary dev topic branches run validate + World/Save QA, Foundation integration always runs full archive/compatibility too. Add manual workflow entry for reruns where GitHub makes it available; no publishing. Do not waive current-commit release gates.
+
+## Checkpoint 18 — versioned Foundation release candidate (2026-12-05)
+
+- [x] Confirm green baseline CI #174 at 0215095; preserve existing refs and public main.
+- [x] Owner confirmed the isolated Vercel Foundation preview is playable; pre-bump preview source 4919696 differs from 0215095 only by an artifact packaging workflow. This is manual feedback, not a measured benchmark.
+- [x] Three genuine historical save exports were received and parsed privately (v0.9.1, v0.11.0, v0.12.0). Do not commit or publish their contents. Structural inspection is not runtime migration proof.
+- [x] Prepare source metadata for v0.15.0 / EA-15.0, README, changelog, in-game history, correct release links and candidate notes. Candidate date is 2026-12-05, not a claim of publication.
+- [ ] Final CI on versioned candidate, including dependency audit, version metadata, World QA, Save QA and the full 14-tag archive suite.
+- [ ] Review actual npm advisory report; resolve or explicitly document remaining risk before release. Do not force-upgrade dependencies blindly.
+- [ ] Complete actual owner-save load/save/reload on isolated copies, and matched hardware performance comparison.
+- [ ] Confirm owner approval; integrate exact validated SHA into main, create only new v0.15.0 tag, verify release and Pages including the new fifteenth archived release. No public release yet.
+- [ ] Begin v0.16.0 Interface 2.0 after Foundation release approval and publication; use visible playable checkpoints.
