@@ -6,7 +6,7 @@
 - Separated frame scheduling and improved mineral surface detail, coastal lighting, stable shadows and weather light attenuation.
 - Added full historical archive validation and browser compatibility checks; preserved previous tagged releases.
 - Baseline 0215095: 616 unit tests across 64 files, build, World QA, Save QA, all 14 historical browser worlds, both copied v0.14.1 fixture saves and unchanged historical refs (CI #174 / 47490061831).
-- The owner confirmed the separate pre-bump Foundation preview is playable. Final versioned CI, advisory review, actual owner-save migration, matched hardware performance and release approval remain gates. Prepared metadata is not evidence of publication.
+- Published as v0.15.0 on 2026-12-05: https://github.com/rsvora-bit/Tideland/releases/tag/v0.15.0. The separate pre-bump preview was playable; historical archive compatibility passed on CI #174. Matched hardware performance and actual owner-save migration were not measured as part of this checkpoint.
 
 ## v0.14.1 / EA-14.1 — Physical World & Foliage Stabilization (2026-10-08)
 

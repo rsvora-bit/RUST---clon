@@ -2,6 +2,8 @@
 
 Decision (2026-12-04): continue the existing browser game on TypeScript, Three.js, Rapier and Vite. No engine migration. Preserve the playable v0.14.1 release, original visual identity and historical world/save compatibility.
 
+Release status (2026-12-05): v0.15.0 Foundation was published on GitHub as [release v0.15.0](https://github.com/rsvora-bit/Tideland/releases/tag/v0.15.0). Keep development metadata at 0.15.0 throughout v0.16.0 checkpoints; bump it only for the final v0.16.0 candidate.
+
 ## v0.15.0 — Foundation Overhaul
 - [x] Establish a dedicated development branch from main.
 - [x] Inspect GameApp, GameSimulation, save storage, core state, terrain and CI.
@@ -51,13 +53,13 @@ Acceptance: manual, autosave and unload paths respect session save locks; normal
 
 ## Project Renaissance — revised milestone order
 
-The owner requests a complete visual and presentation redesign. Keep original Tideland identity and licensed/original art; Rust is a gameplay and quality reference, not a source of copied assets. Deliver small playable checkpoints.
+The owner requests a complete visual and presentation redesign. Keep original Tideland identity and licensed/original art; Rust is a gameplay and quality reference, not a source of copied assets. Deliver small playable checkpoints. For v0.16, Settings and map stay fully functional while their broader visual redesign follows in the next interface checkpoint.
 
 ### v0.15 — Foundation & repository
 Complete lifecycle QA, split narrow GameApp responsibilities and establish repeatable performance baselines. Refresh README, documentation, release presentation and screenshots from actual builds. Keep existing branch history until safe cleanup is possible. Main/Pages stays untouched during development.
 
 ### v0.16 — Interface 2.0
-Redesign main menu, save browser, settings, loading screen, HUD, hotbar, inventory, crafting and map. Establish reusable type, color, spacing and interaction tokens; retain Czech/English localization, keyboard navigation, responsive layouts and real loading progress. Use the existing live world backdrop.
+Redesign main menu, pause/save browser, loading screen, HUD, hotbar, inventory and crafting. Establish reusable type, color, spacing and interaction tokens; retain Czech/English localization, keyboard navigation, responsive layouts and real loading progress. Use the existing live world backdrop. Keep Settings and map behavior intact; defer their broader visual redesign to the next interface checkpoint.
 
 ### v0.17 — Graphics Overhaul
 Audit textures and materials; develop original/licensed PBR sets for soil, grass, rock, wood, metal and concrete. Improve lighting, shadows, color grading and atmospheric depth. Benchmark before/after on fixed seed and matched settings. Avoid unbounded texture memory.
@@ -106,5 +108,18 @@ Each patch: scoped feature, regression tests, production build, browser smoke, c
 - [ ] Final CI on versioned candidate, including dependency audit, version metadata, World QA, Save QA and the full 14-tag archive suite.
 - [ ] Review actual npm advisory report; resolve or explicitly document remaining risk before release. Do not force-upgrade dependencies blindly.
 - [ ] Complete actual owner-save load/save/reload on isolated copies, and matched hardware performance comparison.
-- [ ] Confirm owner approval; integrate exact validated SHA into main, create only new v0.15.0 tag, verify release and Pages including the new fifteenth archived release. No public release yet.
-- [ ] Begin v0.16.0 Interface 2.0 after Foundation release approval and publication; use visible playable checkpoints.
+- [ ] Historical release checklist: confirm the exact integration/Pages verification record for v0.15.0. Publication itself is recorded below; do not infer candidate-specific CI, owner-save migration or matched hardware performance from the release record.
+- [x] Publish v0.15.0 Foundation on 2026-12-05; release record: https://github.com/rsvora-bit/Tideland/releases/tag/v0.15.0.
+- [x] Begin v0.16.0 Interface 2.0 on `dev/v0.16.0-interface` from `b71f9836f28b34af47ff12284430cd02542dbb51`; preserve 0.15.0 metadata during checkpoints.
+- [ ] Before the final v0.16.0 release, update `.github/workflows/tideland-ci.yml`: the full historical archive gate is still hard-coded to the former `dev/v0.15.0-foundation` branch.
+
+## Checkpoint 19 — Interface 2.0 first pass (2026-12-05)
+
+- [x] Inspect the UI contracts, design notes, roadmap, five-slot save workflow, English/Czech text and existing HUD/inventory operations before changing presentation.
+- [x] Redesign the live-world main menu, save browser and pause surfaces as one coastal-industrial interface; capture real before/after screenshots.
+- [x] Refine HUD survival readability, active hotbar selection and inventory/crafting hierarchy while preserving settings, input and save behavior.
+- [x] Keep settings, map and specialized panels functional; defer their broader visual overhaul to a later checkpoint.
+- [x] Run clean install, unit suite, release metadata validation, production build and isolated menu/settings/gameplay/save browser QA. The headless browser needed explicit pointer-lock synchronization and longer physics waits; no test assertions or project QA files were changed.
+- [ ] Commit one validated checkpoint to `dev/v0.16.0-interface`, push it and inspect its GitHub Actions run. Do not push another commit while that run is active.
+
+Release gate note: v0.16.0 remains unreleased. The Foundation release is historical context, not a version-metadata bump for this development checkpoint.
