@@ -59,20 +59,42 @@ try{
   await ledger.goto(new URL('versions/',base).href);
   assert.deepEqual(await saves(),{},'Expected clean browser context');
   // Generate two real saves in the archived public baseline; no synthetic save schema.
-  const baseline=await saves();
   const sourceRow={tag:source,status:'FAIL',slots:[]};report.versions.push(sourceRow);
   try{
     for(const [number,seed,health] of [[1,731942,83],[2,731943,76]]){
       const before=await saves();
       await observe(archiveUrl(source),async page=>{
         await enter(page,number,seed);
-        await page.evaluate(h=>{const a=window.__TIDELAND;a.dev('resources');a.sim().state.player.stats.health=h;},health);
+        // Use the archived game's real gathering path, not developer inventory grants.
+        // The QA hook bypasses mouse targeting/cooldown only; the normal simulation
+        // still checks the node, inventory capacity and harvest yield.
+        const harvested=await page.evaluate(h=>{
+          const a=window.__TIDELAND,g=a.sim(),p=g.state.player.position;
+          if(g.testingMode)throw new Error('Fixture must be a normal saveable world');
+          const nodes=a.nodes().filter(n=>['wood','fiber','berries'].includes(n.kind)&&n.remaining>=2)
+            .sort((x,y)=>Math.hypot(x.position.x-p.x,x.position.z-p.z)-Math.hypot(y.position.x-p.x,y.position.z-p.z));
+          const node=nodes[0];
+          if(!node)throw new Error('No harvestable pickup resource in baseline world');
+          const before=g.count(node.kind);
+          a.gather(node.id);
+          const after=g.count(node.kind);
+          const remaining=g.state.nodeChanges[node.id];
+          g.state.player.stats.health=h;
+          return {id:node.id,itemId:node.kind,before,after,remaining,initial:node.remaining,testing:g.testingMode};
+        },health);
+        assert.equal(harvested.testing,false,'Fixture must remain outside Testing Mode');
+        assert.ok(harvested.after>harvested.before,'Normal gathering must increase inventory');
+        assert.ok(harvested.remaining<harvested.initial,'Normal gathering must consume the resource');
+        assert.equal(harvested.after-harvested.before,harvested.initial-harvested.remaining,'Harvest quantity must match node depletion');
         assert.equal(await save(page),true,'Historical save returned failure');
         const snap=await state(page);
         assert.equal(snap.seed,seed);assert.equal(snap.player.stats.health,health);
-        assert.ok(snap.inventory.some(x=>x?.count>1),'Expected populated fixture inventory');
-        const physical=await saves();
-        assert.equal(read(physical,prefix(source)+slot(number)).player.stats.health,health);
+        assert.ok(snap.inventory.some(x=>x?.itemId===harvested.itemId&&x.count>0),'Expected populated fixture inventory');
+        const physical=await saves(),stored=read(physical,prefix(source)+slot(number));
+        assert.equal(stored.player.stats.health,health);
+        assert.deepEqual(stored.inventory,snap.inventory,'Historical persisted inventory must match live inventory');
+        assert.equal(stored.nodeChanges[harvested.id],harvested.remaining,'Persist harvested node state');
+        console.log('PASS baseline harvest',number,JSON.stringify(harvested));
         assert.deepEqual(except(physical,prefix(source)+slot(number)),except(before,prefix(source)+slot(number)),'Historical save affected another slot');
       });
       sourceRow.slots.push(number);
@@ -94,10 +116,14 @@ try{
           const loaded=await state(page);
           assert.deepEqual(projection(loaded),projection(original),'Historical world identity or inventory changed on load');
           assert.equal(Math.round(loaded.player.stats.health),Math.round(original.player.stats.health),'Historical health changed on load');
+          for(const [id,remaining] of Object.entries(original.nodeChanges))assert.equal(loaded.nodeChanges[id],remaining,'Historical harvested resource changed on load: '+id);
           await page.evaluate(h=>{window.__TIDELAND.sim().state.player.stats.health=h;},health);
           assert.equal(await save(page),true,'Candidate save returned failure');
           const physical=await saves();
-          assert.equal(read(physical,slot(number)).player.stats.health,health);
+          const persisted=read(physical,slot(number));
+          assert.equal(persisted.player.stats.health,health);
+          assert.deepEqual(projection(persisted),projection(original),'Candidate changed historical inventory or identity when saving');
+          for(const [id,remaining] of Object.entries(original.nodeChanges))assert.equal(persisted.nodeChanges[id],remaining,'Harvest state lost on save: '+id);
           assert.deepEqual(except(physical,slot(number)),except(before,slot(number)),'Candidate save modified another physical slot or archive');
         });
         const saved=await saves();
@@ -106,6 +132,7 @@ try{
           const reloaded=await state(page);
           assert.deepEqual(projection(reloaded),projection(read(saved,slot(number))),'Reload changed saved world or inventory');
           assert.equal(Math.round(reloaded.player.stats.health),health);
+          for(const [id,remaining] of Object.entries(original.nodeChanges))assert.equal(reloaded.nodeChanges[id],remaining,'Harvest state lost on reload: '+id);
         });
         report.migration.slots.push({slot:number,status:'PASS',seed:original.seed});
         await flush();

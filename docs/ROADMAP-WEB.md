@@ -90,3 +90,9 @@ Each patch: scoped feature, regression tests, production build, browser smoke, c
 - [x] Confirm full archive assembly and verification on CI #170; 14 historical snapshots.
 - [ ] Execute historical browser QA and copied v0.14.1 save migration; record results from new CI before continuing.
 - [ ] Matched hardware performance and owner's existing-save review remain separate release gates.
+
+## Checkpoint 17 — compatibility fixture repair
+- [x] Diagnose CI #172 (47448447063): validate, World QA and Save QA passed; all 14 archives built and refs unchanged; 13 historical gameplay/save checks passed. v0.14.1 fixture inventory failed because resource grants require Testing Mode, so candidate migration never ran.
+- [x] Replace developer resource grants with actual historical gathering via the QA hook, assert inventory gain and resource depletion, verify saved inventory and harvested-node persistence across candidate load/save/reload. No runtime or historical tag changes.
+- [ ] Rerun complete Foundation CI and record both migration slots and every historical version; do not mark compatibility complete before success.
+- [x] Define two-tier CI: ordinary dev topic branches run validate + World/Save QA, Foundation integration always runs full archive/compatibility too. Add manual workflow entry for reruns where GitHub makes it available; no publishing. Do not waive current-commit release gates.

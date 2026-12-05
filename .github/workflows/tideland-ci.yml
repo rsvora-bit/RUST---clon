@@ -5,6 +5,7 @@ on:
     branches: [main, 'dev/**']
   pull_request:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -60,7 +61,7 @@ jobs:
 
   browser-save-qa:
     # Keep software WebGL tests off release deployment; hardware FPS is measured separately.
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/heads/dev/')
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && startsWith(github.ref, 'refs/heads/dev/')
     needs: validate
     strategy:
       fail-fast: false
@@ -107,8 +108,10 @@ jobs:
           retention-days: 14
 
   archive-build-qa:
-    # Validate all immutable historical builds without publishing to Pages.
-    if: github.event_name == 'push' && github.ref == 'refs/heads/dev/v0.15.0-foundation'
+    # Topic branches get fast unit/build + world/save checks. Foundation integration
+    # and explicit manual Foundation runs always require the full historical gate.
+    # Never use a skipped archive job as proof of release compatibility.
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/dev/v0.15.0-foundation'
     needs: validate
     runs-on: ubuntu-latest
     timeout-minutes: 180

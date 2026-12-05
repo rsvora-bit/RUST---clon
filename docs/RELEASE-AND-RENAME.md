@@ -64,3 +64,11 @@ Keep package.json, package-lock.json and in-game version constants at 0.14.1 unt
 ## Checkpoint 16 — historical browser compatibility
 
 CI #170 passed all four jobs at dd2bb4a97121fa4267332df1524adb905c603620, including 616 unit tests, production build, World QA, Save QA and the full 14-tag archive build. New archive-browser QA runs the locally served archive in a clean Chromium context, creates two actual v0.14.1 saves, copies their bytes into live slots, checks world identity/inventory, saves and reloads, and opens all other historical games while checking physical save keys for cross-version writes. Per-version JSON and failure screenshots are uploaded. Execution is pending; no browser compatibility result or hardware performance claim yet. This tests newly created historical fixtures, not owner saves. No public deployment or version bump.
+
+## Checkpoint 17 — compatibility repair and CI policy
+
+CI #172 (47448447063) failed in the v0.14.1 fixture with `Expected populated fixture inventory`: `dev('resources')` requires Testing Mode. Migration was not executed. The other 13 historical world/save smoke checks, all 14 builds, unchanged remote tags, current unit/build, World QA and Save QA passed. Archive job ran about 64 minutes. The failure does not establish a damaged save.
+
+Use the historical `gather(id)` QA hook (actual GameApp gathering and simulation rules, no mouse targeting/cooldown test) for existing wood/fiber/berries nodes in normal worlds. Assert inventory gain and matching depletion, saved inventory, and preservation of harvested node state on both copied slots through load/save/reload. Full rerun pending.
+
+For everyday features use dev topic branches, where unit/build, World QA and Save QA run without the hour-long archive suite. Integrate to Foundation only after topic CI is green; every Foundation push still requires full archive build, all historical browser checks and both copied-slot migrations. Manual workflow_dispatch may be used on Foundation when available (GitHub requires the workflow on the default branch); no deployment. Before any release, require complete successful evidence on the exact candidate SHA, unchanged historical refs, actual owner-save review and matched hardware performance. A skipped archive check is never release evidence. No tag or version changes in this checkpoint.
